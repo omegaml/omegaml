@@ -1,6 +1,8 @@
 import json
 import unittest
+from base64 import b64encode
 from pathlib import Path
+from unittest import mock
 
 import omegaml
 from omegaml import Omega
@@ -178,6 +180,79 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
             },
         )
 
+    def test_openai_chat_completions_toolcall(self):
+        self._setup_chat_model()
+        # openai api
+        # -- non-streaming
+        tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "web_search",
+                    "description": "Search the web for up-to-date information",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"query": {"type": "string"}},
+                        "required": ["query"],
+                    },
+                },
+            }
+        ]
+        resp = self.client.post(
+            '/api/openai/v1/chat/completions',
+            json={
+                "model": "mymodel",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "hello",
+                    }
+                ],
+                "tools": tools,
+                "tool_choice": "auto",
+            },
+            auth=self.auth,
+            headers=self._headers,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.headers['Content-Type'], 'application/json')
+        self.assertEqual(
+            resp.json,
+            {
+                'model': 'mymodel',
+                'content': 'hello',
+                'tool_call': [{'name': 'web_search'}],
+                'resource_uri': 'mymodel',
+            },
+        )
+        # -- streaming
+        resp = self.client.post(
+            '/api/openai/v1/chat/completions',
+            json={
+                "model": "mymodel",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": "hello",
+                    }
+                ],
+                "stream": True,
+            },
+            auth=self.auth,
+            headers=self._headers,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.headers['Content-Type'], 'text/event-stream')
+        data = [json.loads(d.split(b'data: ')[-1]) if d.startswith(b'data:') else d for d in resp.iter_encoded()]
+        self.assertEqual(len(data[-1]['content']), len('hello'))
+        self.assertEqual(
+            subdict(data[-1], ['content', 'delta']),
+            {
+                'content': 'hello',
+                'delta': 'o',
+            },
+        )
+
     def test_openai_audio_transcribe(self):
         self._setup_voice_model()
         wav_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/sample.wav'
@@ -257,6 +332,84 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
             },
         )
 
+    def test_openai_audio_transcribe_provider(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        wav_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/sample.wav'
+        with open(wav_file_path, 'rb') as fin:
+            audio_bytes = b64encode(fin.read())
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.transcribe.side_effect = lambda *args, **kwargs: {
+                'text': 'hello world',
+            }
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            self.client.is_json = False
+            resp = self.client.post(
+                '/api/openai/v1/audio/transcriptions',
+                data={
+                    'file': (wav_file_path, 'test.wav'),
+                    'model': 'foomodel',
+                },
+                content_type='multipart/form-data',
+                auth=self.auth,
+                headers=self._headers,
+            )
+            mock_provider.transcribe.assert_called_once()
+            mock_provider.transcribe.assert_called_once_with(
+                audio_bytes,
+                response_format='json',
+                stream=False,
+                language=None,
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'application/json')
+            self.assertEqual(
+                resp.json,
+                {
+                    'model': 'foomodel',
+                    'text': 'hello world',
+                    'resource_uri': 'foomodel',
+                },
+            )
+
+    def test_openai_audio_speech_provider(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        wav_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/sample.wav'
+        with open(wav_file_path, 'rb') as fin:
+            audio_bytes = fin.read()
+            audio_bytes_b64 = b64encode(audio_bytes)
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.speech.side_effect = lambda *args, **kwargs: audio_bytes
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            self.client.is_json = False
+            resp = self.client.post(
+                '/api/openai/v1/audio/speech',
+                json={
+                    'model': 'foomodel',
+                    'input': 'hello world',
+                },
+                auth=self.auth,
+                headers=self._headers,
+            )
+            mock_provider.speech.assert_called_once()
+            self.assertEqual(mock_provider.speech.call_args.args[0], 'hello world')
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'application/json')
+            self.assertEqual(
+                resp.json,
+                {
+                    'response': audio_bytes_b64.decode('utf-8'),
+                    'format': 'audio/mpeg',
+                    'model': 'foomodel',
+                    'resource_uri': 'foomodel',
+                },
+            )
+
     def _create_embedding_model(self):
         # test save and restore
         class MyEmbeddingModel(GenAIModelHandler):
@@ -268,8 +421,22 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
     def _setup_chat_model(self):
         # test save and restore
         class MyModel(GenAIModelHandler):
-            def complete(self, prompt, messages=None, conversation_id=None, data=None, stream=False, **kwargs):
-                prompt = prompt or '\n'.join([m['content'] for m in messages if m['role'] == 'user'])
+            def complete(
+                self, prompt, messages=None, conversation_id=None, data=None, stream=False, raw=False, **kwargs
+            ):
+                empty_prompt = not prompt
+                tools = []
+                if empty_prompt and isinstance(messages, list):
+                    prompt = '\n'.join([m['content'] for m in messages if m['role'] == 'user'])
+                elif isinstance(prompt, dict) and isinstance(messages, list):
+                    # simulate openai style prompt
+                    tools = prompt.get('tools', [])
+                    prompt = messages[-1].get('content')
+                elif isinstance(prompt, str):
+                    prompt = prompt  # explicit use of just the prompt, as a string  # ruff: ignore[self-assigning-variable]
+                else:
+                    raise ValueError(f'Invalid input data, expected string or dict, got {type(prompt)}')
+
                 if stream:
 
                     def stream_result():
@@ -277,12 +444,13 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                             yield {'model': 'mymodel', 'delta': c, 'content': prompt[:i] + c}
 
                     return stream_result()
-                return {
-                    'model': 'mymodel',
-                    'content': prompt,
-                }
+                result = {'model': 'mymodel', 'content': prompt}
+                if tools:
+                    result.update(tool_call=[{'name': t['function']['name']} for t in tools])
+                return result
 
         self.om.models.put(MyModel, 'mymodel', replace=True)
+        del MyModel
 
     def _setup_voice_model(self):
         # test save and restore
@@ -309,6 +477,9 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 }
 
         self.om.models.put(VoiceModel, 'voicemodel', replace=True)
+
+    def _setup_provider_model(self):
+        self.om.models.put('openai+http://localhost/v1;model=foo', 'foomodel')
 
 
 if __name__ == '__main__':
