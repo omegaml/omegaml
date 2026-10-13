@@ -15,6 +15,8 @@ from omegaml.util import ensure_index_relaxed, load_class
 LOGGER_HOSTNAME = os.environ.get('HOSTNAME') or platform.node()
 python_logger = logging.getLogger(__name__)
 
+LOGGING_DATASET_DEFAULT_SIZE = int(os.environ.get('OMEGA_LOGSIZE') or 10 * 1024 * 1024)  # 10MB
+
 
 class OmegaLoggingHandler(logging.Handler):
     """
@@ -89,7 +91,7 @@ class OmegaLoggingHandler(logging.Handler):
         name=None,
         fmt=None,
         reset=False,
-        size=10 * 1024 * 1024,
+        size=LOGGING_DATASET_DEFAULT_SIZE,
         defaults=None,
         exit_hook=False,
     ):
@@ -97,7 +99,7 @@ class OmegaLoggingHandler(logging.Handler):
         Args:
             dataset (str): the name of the dataset
             level (int|str): set any logging.INFO, logging.ERROR, logging.DEBUG, defaults to INFO
-            size (int): maxium size in bytes (defaults to 1MB)
+            size (int): maxium size in bytes (defaults to 10MB)
             target (Omega): omega instance to create the dataset in, defaults to the default om
             size (int): the maximum size of the log in bytes (capped), defaults to 1MB, set to -1
                for
@@ -105,6 +107,10 @@ class OmegaLoggingHandler(logging.Handler):
             reset (bool): recreate the logging dataset
             fmt (str): the format specification
             exit_hook (bool): when True attach the logger to the system exception handler
+
+        .. versionchanged:: NEXT
+            default size of logging dataset changed to 10MB (10 * 1024^2 bytes) to accomodate larger genai inputs
+            (override using env.OMEGA_LOGSIZE='bytes:int')
         """
         import logging
 
@@ -186,12 +192,24 @@ class OmegaSimpleLogger:
         run the tailing as a blocking command use
 
         om.logger.dataset.tail(wait=True).
+
+    .. versionchanged:: NEXT
+        default size of logging dataset changed to 10MB (10 * 1024^2 bytes) to accomodate larger genai inputs
+        (override using env.OMEGA_LOGSIZE='bytes:int' or by setting om.logger.size=bytes:int, then call
+        om.logger.reset())
     """
 
     levels = ['QUIET', 'CRITICAL', 'ERROR', 'WARNING', 'INFO', 'DEBUG']
 
     def __init__(
-        self, store=None, dataset=None, collection=None, level=None, size=1 * 1024 * 1024, defaults=None, name='simple'
+        self,
+        store=None,
+        dataset=None,
+        collection=None,
+        level=None,
+        size=LOGGING_DATASET_DEFAULT_SIZE,
+        defaults=None,
+        name='simple',
     ):
         import omegaml as om
 
@@ -449,7 +467,7 @@ def _make_log_entry(level, levelno, name, message, text=None, fmt='{message}', h
     }
 
 
-def _setup_logging_dataset(store, dsname, logger, collection=None, size=10 * 1024 * 1024, reset=False):
+def _setup_logging_dataset(store, dsname, logger, collection=None, size=LOGGING_DATASET_DEFAULT_SIZE, reset=False):
     # setup the dataset
     assert dsname, f'need a valid dsname, got {dsname}'
     if reset:
@@ -464,7 +482,7 @@ def _setup_logging_dataset(store, dsname, logger, collection=None, size=10 * 102
         # initialize. we insert directly into the collection because the logger instance is not set up yet
         record = _make_log_entry('SYSTEM', 999, 'system', 'log init', 'log init')
         collection.insert_one(record)
-        store.mongodb.command('convertToCapped', collection.name, size=size)
+        store.mongodb.command({'convertToCapped': collection.name, 'size': size})
     # ensure indexed
     for idx in ('levelname', 'levelno', 'created'):
         ensure_index_relaxed(collection, {idx: pymongo.ASCENDING}, replace=False)
