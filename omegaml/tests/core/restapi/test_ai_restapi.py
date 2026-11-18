@@ -893,8 +893,6 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
             def complete(
                 self, prompt, messages=None, conversation_id=None, data=None, stream=False, raw=False, **kwargs
             ):
-                print('***', prompt)
-                print('***', messages)
                 empty_prompt = not prompt
                 tools = []
                 if empty_prompt and isinstance(messages, list):
