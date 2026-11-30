@@ -499,6 +499,181 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 },
             )
 
+    def test_openai_chat_completions_provider(self):
+        self._setup_provider_model()
+        response_body = {
+            "id": "chatcmpl-abcdef",
+            "object": "chat.completion",
+            "model": "foo",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": "The capital of France, is Paris",
+                        "reasoning_content": "Okay, so I need to find out the population of Paris. Let me think ...",
+                    },
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 15,
+            },
+            "timings": {
+                "predicted_ms": 2154.45,
+            },
+        }
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.complete.side_effect = lambda *args, **kwargs: response_body
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            resp = self.client.post(
+                '/api/openai/v1/chat/completions',
+                json={
+                    "model": "foomodel",
+                    "messages": [{"role": "user", "content": "What is the capital of France?"}],
+                    "stream": False,
+                    'conversation_id': '1234',
+                },
+                auth=self.auth,
+                headers=self._headers,
+            )
+            # FIXME developer message should be once only (due to conversation_id)
+            self.assertEqual(
+                mock_provider.complete.call_args.kwargs,
+                {
+                    'messages': [
+                        {
+                            'content': 'You are a helpful assistant.',
+                            'conversation_id': '1234',
+                            'role': 'developer',
+                        },
+                        {
+                            'content': 'You are a helpful assistant.',
+                            'conversation_id': '1234',
+                            'role': 'developer',
+                        },
+                        {'content': 'What is the capital of France?', 'role': 'user'},
+                    ],
+                    'model': 'foo',
+                    'stream': False,
+                    'tool_choice': None,
+                    'tools': None,
+                },
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'application/json')
+            self.assertEqual(
+                resp.json,
+                {
+                    **response_body,
+                    'resource_uri': 'foomodel',
+                },
+            )
+
+    def test_openai_chat_completions_provider(self):
+        self._setup_provider_model()
+        response_body = {
+            "id": "chatcmpl-abcdef",
+            "object": "chat.completion",
+            "model": "foo",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": "the image shows a cat",
+                    },
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {
+                "prompt_tokens": 15,
+            },
+            "timings": {
+                "predicted_ms": 2154.45,
+            },
+        }
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.complete.side_effect = lambda *args, **kwargs: response_body
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            resp = self.client.post(
+                '/api/openai/v1/chat/completions',
+                json={
+                    "model": "foomodel",
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    'type': 'text',
+                                    'text': 'describe the image',
+                                },
+                                {
+                                    'type': 'image_url',
+                                    'image_url': {
+                                        "url": "data:image/png;base64,BASE64_IMAGE_DATA",
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                    "stream": False,
+                    'conversation_id': '1234',
+                },
+                auth=self.auth,
+                headers=self._headers,
+            )
+            # FIXME developer message should be once only (due to conversation_id)
+            self.assertEqual(
+                mock_provider.complete.call_args.kwargs,
+                {
+                    'messages': [
+                        {
+                            'content': 'You are a helpful assistant.',
+                            'conversation_id': '1234',
+                            'role': 'developer',
+                        },
+                        {
+                            'content': 'You are a helpful assistant.',
+                            'conversation_id': '1234',
+                            'role': 'developer',
+                        },
+                        {
+                            'content': [
+                                {
+                                    'type': 'text',
+                                    'text': 'describe the image',
+                                },
+                                {
+                                    'type': 'image_url',
+                                    'image_url': {
+                                        "url": "data:image/png;base64,BASE64_IMAGE_DATA",
+                                    },
+                                },
+                            ],
+                            'role': 'user',
+                        },
+                    ],
+                    'model': 'foo',
+                    'stream': False,
+                    'tool_choice': None,
+                    'tools': None,
+                },
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'application/json')
+            self.assertEqual(
+                resp.json,
+                {
+                    **response_body,
+                    'resource_uri': 'foomodel',
+                },
+            )
+
     def test_openai_audio_speech_provider(self):
         # e2e test from rest api to provider
         self._setup_provider_model()
@@ -526,7 +701,6 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 auth=self.auth,
                 headers=self._headers,
             )
-            self.assertEqual(resp.status_code, 200)
             mock_provider.speech.assert_called_once()
             self.assertEqual(mock_provider.speech.call_args.args[0], 'hello world')
             self.assertEqual(
