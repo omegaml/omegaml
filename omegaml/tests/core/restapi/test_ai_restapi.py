@@ -342,15 +342,24 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
             mock_provider = mock.MagicMock()
             mock_provider.transcribe.side_effect = lambda *args, **kwargs: {
                 'text': 'hello world',
+                'language': kwargs.get('language'),
             }
             # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
             MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
             self.client.is_json = False
+            # file uploading
+            # -- 'file' key takes a value fileobj|tuple
+            #    => which calls werkzeug.EnvironBuilder.add_file('file', *tuple)
+            #    => add_file(name, file, [filename[, content_type]])
+            # -- see https://werkzeug.palletsprojects.com/en/stable/test/
+            # -- see https://werkzeug.palletsprojects.com/en/stable/datastructures/#werkzeug.datastructures
+            #        .FileMultiDict.add_file
             resp = self.client.post(
                 '/api/openai/v1/audio/transcriptions',
                 data={
                     'file': (wav_file_path, 'test.wav'),
                     'model': 'foomodel',
+                    'language': 'xy',  # test parameters get passed on (overriding defaults)
                 },
                 content_type='multipart/form-data',
                 auth=self.auth,
@@ -361,7 +370,8 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 audio_bytes,
                 response_format='json',
                 stream=False,
-                language=None,
+                language='xy',
+                model='foo',
             )
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.headers['Content-Type'], 'application/json')
@@ -370,6 +380,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 {
                     'model': 'foomodel',
                     'text': 'hello world',
+                    'language': 'xy',
                     'resource_uri': 'foomodel',
                 },
             )
@@ -392,12 +403,27 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 json={
                     'model': 'foomodel',
                     'input': 'hello world',
+                    # test parameters get passed on (overriding defaults)
+                    'language': 'xy',
+                    'response_format': 'wax',
+                    'speed': 5.0,
+                    'voice': 'robot',
                 },
                 auth=self.auth,
                 headers=self._headers,
             )
             mock_provider.speech.assert_called_once()
             self.assertEqual(mock_provider.speech.call_args.args[0], 'hello world')
+            self.assertEqual(
+                mock_provider.speech.call_args.kwargs,
+                {
+                    'language': 'xy',
+                    'model': 'foo',
+                    'response_format': 'wax',
+                    'speed': 5.0,
+                    'voice': 'robot',
+                },
+            )
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.headers['Content-Type'], 'application/json')
             self.assertEqual(

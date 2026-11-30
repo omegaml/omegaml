@@ -85,6 +85,9 @@ class OmegaFlaskResourceMixin:
         if flask.request.is_json:
             payload = omega_api.payload
         elif flask.request.mimetype == 'multipart/form-data':
+            # file uploads in flask
+            # -- server-side https://flask.palletsprojects.com/en/stable/patterns/fileuploads/
+            # -- test-client https://werkzeug.palletsprojects.com/en/stable/test/
             payload = {
                 **flask.request.form,
                 'files': {name: b64encode(f.read()) for name, f in flask.request.files.items()},

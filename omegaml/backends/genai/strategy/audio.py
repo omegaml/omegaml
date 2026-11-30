@@ -31,20 +31,25 @@ class AudioMixin(ConversationModelMixinBase):
 
         Returns:
             obj (str|dict): the response in the specified format, defaults to dict for response_format=='json'
+
+        .. versionchanged:: NEXT
+            pipeline('prepare') and pipeline('transcribe') are called in sequence, previously only 'prepare'
         """
         response_format = response_format or 'json'
         data_store = data_store or self.data_store
         kwargs.update(
             language=language,
             response_format=response_format,
+            model=self.model,
         )
+        self.pipeline(method='prepare', audio=audio, **kwargs)
         # see if we can read from the datastore
         is_dataset = isinstance(audio, str) and data_store and audio in data_store
         if is_dataset:
             audio = data_store.get(audio)
         # transcribe
+        self.pipeline(method='transcribe', audio=audio, **kwargs)
         provider = cast(MultimodalProvider, self.provider)
-        self.pipeline(method='prepare', audio=audio, **kwargs)
         resp = provider.transcribe(audio, **kwargs)
         self.pipeline(method='process', audio_response=resp, **kwargs)
         if not raw or as_dict:
@@ -76,7 +81,7 @@ class AudioMixin(ConversationModelMixinBase):
             language (str): optional, language code, defaults to the model's default language
             speed (float): the speed to synthesize in, defaults to 1.0, range in 0.25 to 4.0
             response_format (str): the response format requested from the model provider, see MultimodalProvider.speech()
-               for more options, defaults to 'audio'
+               for more options, defaults to 'wav'
             stream (bool): if True returns an iterator over all chunks in the response, defaults to False
             dataset (str): optional, the name of the output file in om.dataset, mutually exclusive with output_path
             data_store (OmegaStore): optional, the om.datasets store, defaults to self.data_store
@@ -87,8 +92,11 @@ class AudioMixin(ConversationModelMixinBase):
 
         Returns:
             obj (dict|str|Metadata|iterable): the response in the specified format, defaults to dict for as_dict=True
+
+        .. versionchanged:: NEXT
+            pipeline('prepare') and pipeline('speech') are called in sequence, previously only 'prepare'
         """
-        response_format = response_format or 'audio'
+        response_format = response_format or 'wav'
         provider = cast(MultimodalProvider, self.provider)
         self.pipeline(method='prepare', text=text, **kwargs)
         if dataset is not None:
@@ -100,8 +108,10 @@ class AudioMixin(ConversationModelMixinBase):
             language=language,
             voice=voice,
             speed=speed,
+            model=self.model,
             # stream=stream,
         )
+        self.pipeline(method='speech', text=text, **kwargs)
         resp = provider.speech(
             text,
             **kwargs,

@@ -93,7 +93,9 @@ class ConversationModelBackendMixin:
         model.load()
         data = self._resolve_input_data('transcribe', Xname, **kwargs)
         data = data[0] if isinstance(data, list) else data
-        audio = data.get('audio') if isinstance(data, dict) else data
+        # unpack task payload to match model's method signature
+        audio = data.pop('audio') if isinstance(data, dict) else data
+        kwargs.update(data if isinstance(data, dict) else {})
         return model.transcribe(audio, **kwargs)
 
     def speech(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
@@ -101,7 +103,9 @@ class ConversationModelBackendMixin:
         model.load()
         data = self._resolve_input_data('speech', Xname, **kwargs)
         data = data[0] if isinstance(data, list) else data
-        text = data.get('input') if isinstance(data, dict) else data
+        # unpack task payload to match model's method signature
+        text = data.pop('input') if isinstance(data, dict) else data
+        kwargs.update(data if isinstance(data, dict) else {})
         return model.speech(text, **kwargs)
 
     def predict(self, *args, **kwargs):

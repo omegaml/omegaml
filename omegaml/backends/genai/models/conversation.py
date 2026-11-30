@@ -263,7 +263,6 @@ class ConversationModelBackend(GenAIBaseBackend):
                     **params,
                 },
             )
-
         else:
             model = ConversationModel(
                 base_url,
