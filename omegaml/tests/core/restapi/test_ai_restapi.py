@@ -332,6 +332,120 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
             },
         )
 
+    def test_openai_embeddings_provider(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.embed.side_effect = lambda *args, **kwargs: {
+                'data': [
+                    {
+                        'embedding': [0, 1, 2],
+                        'index': 0,
+                        'object': 'embedding',
+                    }
+                ],
+                'object': 'list',
+                'model': 'foo',
+            }
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            resp = self.client.post(
+                '/api/openai/v1/embeddings',
+                json={
+                    'model': 'foomodel',
+                    'input': 'hello world',
+                },
+                auth=self.auth,
+                headers=self._headers,
+            )
+            mock_provider.embed.assert_called_once()
+            mock_provider.embed.assert_called_with(
+                'hello world',
+                dimensions=256,
+                model='foo',
+                stream=False,
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'application/json')
+            self.assertEqual(
+                resp.json,
+                {
+                    'data': [
+                        {
+                            'embedding': [0, 1, 2],
+                            'index': 0,
+                            'object': 'embedding',
+                        }
+                    ],
+                    'object': 'list',
+                    'model': 'foo',
+                    'resource_uri': 'foomodel',
+                },
+            )
+
+    def test_openai_embeddings_multiple_provider(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.embed.side_effect = lambda *args, **kwargs: {
+                'data': [
+                    {
+                        'embedding': [0, 1, 2],
+                        'index': 0,
+                        'object': 'embedding',
+                    },
+                    {
+                        'embedding': [3, 4, 5],
+                        'index': 1,
+                        'object': 'embedding',
+                    },
+                ],
+                'object': 'list',
+                'model': 'foo',
+            }
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            resp = self.client.post(
+                '/api/openai/v1/embeddings',
+                json={
+                    'model': 'foomodel',
+                    'input': ['hello world', 'hello again'],
+                },
+                auth=self.auth,
+                headers=self._headers,
+            )
+            mock_provider.embed.assert_called_once()
+            mock_provider.embed.assert_called_with(
+                ['hello world', 'hello again'],
+                dimensions=256,
+                model='foo',
+                stream=False,
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'application/json')
+            self.assertEqual(
+                resp.json,
+                {
+                    'data': [
+                        {
+                            'embedding': [0, 1, 2],
+                            'index': 0,
+                            'object': 'embedding',
+                        },
+                        {
+                            'embedding': [3, 4, 5],
+                            'index': 1,
+                            'object': 'embedding',
+                        },
+                    ],
+                    'object': 'list',
+                    'model': 'foo',
+                    'resource_uri': 'foomodel',
+                },
+            )
+
     def test_openai_audio_transcribe_provider(self):
         # e2e test from rest api to provider
         self._setup_provider_model()
@@ -412,6 +526,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 auth=self.auth,
                 headers=self._headers,
             )
+            self.assertEqual(resp.status_code, 200)
             mock_provider.speech.assert_called_once()
             self.assertEqual(mock_provider.speech.call_args.args[0], 'hello world')
             self.assertEqual(

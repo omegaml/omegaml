@@ -77,8 +77,8 @@ class ConversationModelBackendMixin:
             dimensions = None  # default to None, let the model decide
         elif isinstance(data, list):
             # a list of documents
-            data = data[0] if isinstance(data, list) and len(data) == 1 else data
-            documents = data.get('documents', data) if isinstance(data, dict) else data
+            data = data[0] if isinstance(data, list) else data
+            documents = data.get('documents') or data.get('input') or data if isinstance(data, dict) else data
             dimensions = data.get('dimensions', None) if isinstance(data, dict) else None
         elif isinstance(data, dict):
             # a dict with documents, e.g. {'documents': ['doc1', 'doc2']}
@@ -86,7 +86,7 @@ class ConversationModelBackendMixin:
             # -- 'documents' is the omegaml format
             documents = data.get('documents', []) or data.get('input', [])
             dimensions = data.get('dimensions', None)
-        return model.embed(documents, dimensions=dimensions)
+        return model.embed(documents, dimensions=dimensions, **kwargs)
 
     def transcribe(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
         model = self.get(modelname)
