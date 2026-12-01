@@ -171,14 +171,20 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
     def models(self, model_id, query, payload):
         # endpoint according to https://platform.openai.com/docs/api-reference/models/
         # same code as AIPromptsView.members
-        excludes = (lambda m: m.name.startswith('_'), lambda m: m.name.startswith('experiments/'))
-        items = [m for m in self.om.models.list('prompts/*', raw=True) if not any(e(m) for e in excludes)]
-        items += [m for m in self.om.models.list('assistants/*', raw=True) if not any(e(m) for e in excludes)]
+        default_patterns = {
+            'excludes': ['experiments/', '_*'],
+            'includes': ['prompts/*', 'assistants/*', 'llms/*'],
+        }
+        dashboard_meta = self.om.models.metadata('.system/dashboard')
+        meta_patterns = dashboard_meta.attributes.get('api/models', {}) if dashboard_meta else {}
+        patterns = {**default_patterns, **meta_patterns}
+        excludes = {m for p in patterns['excludes'] for m in self.om.models.list(p)}
+        items = [m for p in patterns['includes'] for m in self.om.models.list(p, raw=True) if m.name not in excludes]
         models = {
             "object": "list",
             "data": [
                 {
-                    "id": m.name,
+                    "id": str(m.name),
                     "object": "model",
                     "created": int(m.created.timestamp()),
                     "owned_by": "omegaml",

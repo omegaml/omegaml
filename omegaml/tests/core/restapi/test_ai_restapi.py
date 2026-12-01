@@ -29,6 +29,54 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
     def _headers(self):
         return {}
 
+    def test_openai_models(self):
+        """Test the /v1/model/models API endpoint."""
+        om = self.om
+        self.om.models.put('openai+http://localhost/v1;model=foo', 'llms/foomodel')
+        resp = self.client.get(
+            '/api/openai/v1/models',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            subdict(resp.json.get('data')[0], ['id', 'object', 'owned_by']),
+            {'id': 'llms/foomodel', 'object': 'model', 'owned_by': 'omegaml'},
+        )
+        # add more models
+        self.om.models.put('openai+http://localhost/v1;model=foo', 'assistants/foomodel')
+        self.om.models.put('openai+http://localhost/v1;model=foo', 'prompts/foomodel')
+        resp = self.client.get(
+            '/api/openai/v1/models',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            {d['id'] for d in resp.json.get('data')},
+            {'assistants/foomodel', 'prompts/foomodel', 'llms/foomodel'},
+        )
+        # specify some subset via .system/dashboard metadata
+        meta = om.models.put({}, '.system/dashboard')
+        meta.attributes['api/models'] = {'includes': ['prompts/*']}
+        meta.save()
+        resp = self.client.get(
+            '/api/openai/v1/models',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            {d['id'] for d in resp.json.get('data')},
+            {'prompts/foomodel'},
+        )
+        # specify exclude list via .system/dashboard metadata
+        meta = om.models.put({}, '.system/dashboard')
+        meta.attributes['api/models'] = {'excludes': ['llms/*']}
+        meta.save()
+        resp = self.client.get(
+            '/api/openai/v1/models',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            {d['id'] for d in resp.json.get('data')},
+            {'prompts/foomodel', 'assistants/foomodel'},
+        )
+
     def test_model_completion(self):
         """Test the /v1/model/complete API endpoint."""
         self._setup_chat_model()

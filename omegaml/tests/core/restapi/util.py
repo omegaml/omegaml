@@ -24,11 +24,11 @@ class RequestsLikeTestClient:
         self.headers = None
         self.is_json = is_json
 
-    def make_client_kwargs(self, json=None, auth=None, headers=None, **kwargs):
+    def make_client_kwargs(self, method=None, json=None, auth=None, headers=None, **kwargs):
         self.headers = headers or {}
         if auth:
             auth(self)
-        if json is not None or self.is_json:
+        if json is not None or (method != 'get' and self.is_json):
             from json import dumps
 
             self.headers.update(
@@ -45,7 +45,7 @@ class RequestsLikeTestClient:
 
     def wrapper(method):
         def inner(self, *args, **kwargs):
-            kwargs = self.make_client_kwargs(**kwargs)
+            kwargs = self.make_client_kwargs(method=method, **kwargs)
             return getattr(self.client, method)(*args, **kwargs)
 
         return inner

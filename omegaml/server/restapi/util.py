@@ -92,7 +92,7 @@ class OmegaFlaskResourceMixin:
                 **flask.request.form,
                 'files': {name: b64encode(f.read()) for name, f in flask.request.files.items()},
             }
-        else:
+        elif flask.request.method.lower() not in ('get', 'head', 'options'):
             abort(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
         # format
         # -- handle list or dict payload
