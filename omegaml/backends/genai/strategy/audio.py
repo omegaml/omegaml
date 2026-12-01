@@ -16,17 +16,26 @@ def allowed_file(filename):
 
 class AudioMixin(ConversationModelMixinBase):
     def transcribe(
-        self, audio, language=None, response_format=None, data_store=None, as_dict=False, raw=False, **kwargs
+        self,
+        audio,
+        language=None,
+        response_format=None,
+        data_store=None,
+        as_dict=False,
+        raw=False,
+        stream=False,
+        **kwargs,
     ):
         """transcribe an audio file
 
         Args:
-            audio (Path|dataset): path to audio file or dataset name in om.datasets
+            audio (Path|dataset|bytes): path to audio file, dataset name in om.datasets or bytes
             language (str): optional, language code, defaults to the model's default language
             response_format (str): optional, response format requested from the model provider, defaults to 'json',
               see MultimodalProvider.transcribe() for more options
             data_store (OmegaStore): the om.datasets instance to use if audio is a string, defaults to self.data_store
             as_dict (bool): if True response will be provided as a dict of format
+            stream (bool): if True returns in iterator over results, implies raw=True
             raw (bool): if True return the raw format as by the provider
 
         Returns:
@@ -42,6 +51,7 @@ class AudioMixin(ConversationModelMixinBase):
             response_format=response_format,
             model=self.model,
         )
+        kwargs.update(self.strategy.get('transcribe', {}))
         self.pipeline(method='prepare', audio=audio, **kwargs)
         # see if we can read from the datastore
         is_dataset = isinstance(audio, str) and data_store and audio in data_store
@@ -52,7 +62,7 @@ class AudioMixin(ConversationModelMixinBase):
         provider = cast(MultimodalProvider, self.provider)
         resp = provider.transcribe(audio, **kwargs)
         self.pipeline(method='process', audio_response=resp, **kwargs)
-        if not raw or as_dict:
+        if (not stream and not raw) or as_dict:
             resp = {
                 'format': response_format,
                 **(resp if isinstance(resp, dict) else {'response': resp}),
@@ -67,6 +77,7 @@ class AudioMixin(ConversationModelMixinBase):
         speed=None,
         response_format=None,
         stream=None,
+        stream_format=None,
         dataset=None,
         data_store=None,
         as_dict=False,
@@ -109,7 +120,11 @@ class AudioMixin(ConversationModelMixinBase):
             voice=voice,
             speed=speed,
             model=self.model,
-            # stream=stream,
+            stream=stream,
+            stream_format=stream_format or 'sse' if stream else stream_format,
+        )
+        kwargs.update(
+            self.strategy.get('speech', {}),
         )
         self.pipeline(method='speech', text=text, **kwargs)
         resp = provider.speech(
@@ -120,7 +135,7 @@ class AudioMixin(ConversationModelMixinBase):
         if dataset is not None:
             meta = data_store.put(kwargs['output_path'], dataset, replace=True)
             resp = meta
-        if not raw or as_dict:
+        if (not stream and not raw) or as_dict:
             resp = {
                 'format': tryOr(lambda: guess_type(resp), response_format),
                 **(resp if isinstance(resp, dict) else {'response': resp}),

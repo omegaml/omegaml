@@ -301,12 +301,20 @@ class OmegamlTask(EagerSerializationTaskMixin, Task):
             self.reset()
 
     def maybe_stream(self, result, stream=False):
-        if stream and (inspect.isgenerator(result) or isinstance(result, list)):
+        # flask.Response test support
+        generator_or_list = lambda v: inspect.isgenerator(v) or isinstance(v, list)
+        if stream and generator_or_list(result):
             stream = self.om.streams.get(f'.system/complete/{self.request.id}')
             chunk = None
             try:
                 for chunk in result:
                     task_logger.debug('streaming chunk %s in %s', chunk, self.request.id)
+                    if isinstance(chunk, (str, bytes)):
+                        chunk = chunk.encode('utf-8') if isinstance(chunk, str) else chunk
+                        chunk = {
+                            'format': 'data',
+                            'data': chunk,
+                        }
                     stream.append(chunk)
             except Exception as e:
                 task_logger.error('error streaming %s due to %s', self.request.id, format_exc())

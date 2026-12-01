@@ -51,8 +51,10 @@ class MultimodalProvider(Provider):
         voice: Literal["alloy", "echo", "fable", "onyx", "nova", "shimmer"] = "alloy",
         response_format: Literal["mp3", "wav", "opus"] = "wav",
         speed: float = 1.0,
-        stream: bool = False,
         output_path: Path | str | None = None,
+        stream: bool = False,
+        stream_format: str = 'sse',
+        **kwargs,
     ) -> bytes | Path | Response:
         """
         Generate speech from ``text`` and optionally write it to a file.
@@ -71,6 +73,8 @@ class MultimodalProvider(Provider):
             Playback speed (0.25-4.0).
         output_path: Path|str|None, default ``None``
             If provided, the resulting audio bytes are written to this file.
+        stream: bool, defaults to False, if True, sets the stream_format in the provider's payload
+        stream_format: str, defaults to 'sse', only passed if stream is True
 
         Returns
         -------
@@ -100,18 +104,20 @@ class MultimodalProvider(Provider):
             "language": language,
         }
         if stream:
-            payload.update(stream_format='sse')
+            payload.update(stream_format=stream_format or 'audio')
+        payload.update(kwargs)
 
         resp = requests.post(endpoint, headers=headers, data=json.dumps(payload))
         resp.raise_for_status()  # propagate HTTP errors
 
-        audio_bytes = resp.content
+        audio_stream = [resp.content] if not stream else resp
 
         if output_path is not None:
-            Path(output_path).write_bytes(audio_bytes)
+            for chunk in audio_stream:
+                Path(output_path).write_bytes(chunk)
             return Path(output_path)
 
-        return audio_bytes if not stream else resp
+        return audio_stream[0] if not stream else resp
 
     def transcribe(
         self,
@@ -122,6 +128,7 @@ class MultimodalProvider(Provider):
         response_format: Literal["json", "text", "srt", "verbose_json", "vtt"] = "json",
         temperature: float = 0.0,
         stream: bool = False,
+        **kwargs,
     ) -> str | dict | bytes:
         """
         Transcribe an audio file with an OpenAI‑compatible Whisper endpoint.
@@ -162,6 +169,7 @@ class MultimodalProvider(Provider):
             "temperature": str(temperature),
             "stream": stream,
         }
+        data.update(kwargs)
 
         if isinstance(audio_path, (str, Path)) and Path(audio_path).exists():
             fobj = Path(audio_path).open('rb')  # ruff: ignore[open-file-with-context-handler]

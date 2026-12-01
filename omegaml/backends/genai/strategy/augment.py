@@ -6,6 +6,8 @@ from omegaml.backends.genai.retrieval.index import DocumentIndex
 from omegaml.backends.genai.strategy.mixinbase import ConversationModelMixinBase
 from omegaml.util import ensure_list, utcnow
 
+STRING_ONLY_MARKER = '_content_is_string_only'
+
 
 class AugmentationMixin(ConversationModelMixinBase):
     @property
@@ -66,14 +68,14 @@ class AugmentationMixin(ConversationModelMixinBase):
         content = message.get('content', '')
         if isinstance(content, str):
             content = message['content'] = [{"type": "text", "text": content}]
-            message['_content_is_string_only'] = True
+            message[STRING_ONLY_MARKER] = True
         for msgpart in ensure_list(content):
             if msgpart.get('type') == 'text':
                 augmented = self._augment_prompt(
-                    msgpart.get('text'), documents=documents, query=query, template=template
+                    msgpart.get('text', ''), documents=documents, query=query, template=template
                 )
                 msgpart['text'] = augmented or msgpart.get('text', '')
         # revert back string-only content
-        if message.pop('_content_is_strong_only', False):
+        if message.pop(STRING_ONLY_MARKER, False):
             message['content'] = message['content'][0]['text']
         return message

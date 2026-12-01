@@ -499,7 +499,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
         self._setup_provider_model()
         wav_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/sample.wav'
         with open(wav_file_path, 'rb') as fin:
-            audio_bytes = b64encode(fin.read())
+            audio_bytes = fin.read()
         with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
             mock_provider = mock.MagicMock()
             mock_provider.transcribe.side_effect = lambda *args, **kwargs: {
@@ -521,7 +521,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 data={
                     'file': (wav_file_path, 'test.wav'),
                     'model': 'foomodel',
-                    'language': 'xy',  # test parameters get passed on (overriding defaults)
+                    'language': 'de',  # test overriding defaults
                 },
                 content_type='multipart/form-data',
                 auth=self.auth,
@@ -531,8 +531,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
             mock_provider.transcribe.assert_called_once_with(
                 audio_bytes,
                 response_format='json',
-                stream=False,
-                language='xy',
+                language='de',
                 model='foo',
             )
             self.assertEqual(resp.status_code, 200)
@@ -541,11 +540,69 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 resp.json,
                 {
                     'model': 'foomodel',
+                    'format': 'json',
                     'text': 'hello world',
-                    'language': 'xy',
+                    'language': 'de',
                     'resource_uri': 'foomodel',
                 },
             )
+
+    def test_openai_audio_transcribe_direct_provider(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        wav_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/sample.wav'
+        with open(wav_file_path, 'rb') as fin:
+            audio_bytes = fin.read()
+        for response_format in ('text', 'vtt', 'webvtt', 'srt'):
+            self._run_openai_audio_transcribe_direct_provider(response_format, wav_file_path, audio_bytes)
+
+    def _run_openai_audio_transcribe_direct_provider(self, response_format, wav_file_path, audio_bytes):
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.transcribe.side_effect = lambda *args, **kwargs: {
+                'format': response_format,
+                'response': f'{response_format.upper()} hello world',
+                'language': kwargs.get('language'),
+            }
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            self.client.is_json = False
+            # file uploading
+            # -- 'file' key takes a value fileobj|tuple
+            #    => which calls werkzeug.EnvironBuilder.add_file('file', *tuple)
+            #    => add_file(name, file, [filename[, content_type]])
+            # -- see https://werkzeug.palletsprojects.com/en/stable/test/
+            # -- see https://werkzeug.palletsprojects.com/en/stable/datastructures/#werkzeug.datastructures
+            #        .FileMultiDict.add_file
+            resp = self.client.post(
+                '/api/openai/v1/audio/transcriptions',
+                data={
+                    'file': (wav_file_path, 'test.wav'),
+                    'model': 'foomodel',
+                    'language': 'xy',  # test parameters get passed on (overriding defaults)
+                    'response_format': response_format,
+                },
+                content_type='multipart/form-data',
+                auth=self.auth,
+                headers=self._headers,
+            )
+            mock_provider.transcribe.assert_called_once()
+            mock_provider.transcribe.assert_called_once_with(
+                audio_bytes,
+                response_format=response_format,
+                language='xy',
+                model='foo',
+            )
+            self.assertEqual(resp.status_code, 200)
+            expected_mime = {
+                'text': 'text/plain',
+                'vtt': 'text/vtt',
+                'webvtt': 'text/vtt',
+                'srt': 'application/x-subrip',
+            }
+            content_type = expected_mime.get(response_format)
+            self.assertEqual(resp.headers['Content-Type'], content_type)
+            self.assertEqual(resp.data, f'{response_format.upper()} hello world'.encode())
 
     def test_openai_chat_completions_provider(self):
         self._setup_provider_model()
@@ -620,7 +677,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 },
             )
 
-    def test_openai_chat_completions_provider(self):
+    def test_openai_chat_completions_image_url_provider(self):
         self._setup_provider_model()
         response_body = {
             "id": "chatcmpl-abcdef",
@@ -631,7 +688,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                     "index": 0,
                     "message": {
                         "role": "assistant",
-                        "content": "the image shows a cat",
+                        "content": "The image shows an apple",
                     },
                     "finish_reason": "stop",
                 }
@@ -656,18 +713,10 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                         {
                             "role": "user",
                             "content": [
-                                {
-                                    'type': 'text',
-                                    'text': 'describe the image',
-                                },
-                                {
-                                    'type': 'image_url',
-                                    'image_url': {
-                                        "url": "data:image/png;base64,BASE64_IMAGE_DATA",
-                                    },
-                                },
+                                {"type": "text", "text": "describe this image"},
+                                {"type": "image_url", "image_url": "data:image/jpeg;base64,b64data"},
                             ],
-                        },
+                        }
                     ],
                     "stream": False,
                     'conversation_id': '1234',
@@ -691,19 +740,11 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                             'role': 'developer',
                         },
                         {
-                            'content': [
-                                {
-                                    'type': 'text',
-                                    'text': 'describe the image',
-                                },
-                                {
-                                    'type': 'image_url',
-                                    'image_url': {
-                                        "url": "data:image/png;base64,BASE64_IMAGE_DATA",
-                                    },
-                                },
-                            ],
                             'role': 'user',
+                            'content': [
+                                {"type": "text", "text": "describe this image"},
+                                {"type": "image_url", "image_url": "data:image/jpeg;base64,b64data"},
+                            ],
                         },
                     ],
                     'model': 'foo',
@@ -759,17 +800,82 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                     'response_format': 'wax',
                     'speed': 5.0,
                     'voice': 'robot',
+                    'stream': False,
+                    'stream_format': None,
                 },
             )
             self.assertEqual(resp.status_code, 200)
-            self.assertEqual(resp.headers['Content-Type'], 'application/json')
-            self.assertEqual(
-                resp.json,
-                {
-                    'response': audio_bytes_b64.decode('utf-8'),
-                    'format': 'audio/mpeg',
+            self.assertEqual(resp.headers['Content-Type'], 'audio/mpeg')
+            self.assertEqual(resp.data, audio_bytes)
+
+    # @skip("cannot currently test for lack of a streaming backend")
+    def test_openai_audio_speech_provider_stream(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        wav_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/sample.wav'
+        with open(wav_file_path, 'rb') as fin:
+            audio_bytes = fin.read()
+        streamed_chunks = []
+
+        def mock_speech_response(audio_path):
+
+            def stream_file(audio_path):
+                with audio_path.open("rb") as audio_file:
+                    while chunk := audio_file.read(10 * 1024):
+                        streamed_chunks.append(chunk)
+                        yield {"type": "speech.audio.delta", "audio": b64encode(chunk).decode('utf-8')}
+                    yield {"type": "speech.audio.done", "usage": {'tokens': 1000}}
+
+            return stream_file(audio_path)
+
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.speech.side_effect = lambda *args, **kwargs: mock_speech_response(wav_file_path)
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            self.client.is_json = False
+            resp = self.client.post(
+                '/api/openai/v1/audio/speech',
+                json={
                     'model': 'foomodel',
-                    'resource_uri': 'foomodel',
+                    'input': 'hello world',
+                    'language': 'de',
+                    'response_format': 'mp3',
+                    'voice': 'robot',
+                    'stream': True,
+                },
+                auth=self.auth,
+                headers=self._headers,
+            )
+            mock_provider.speech.assert_called_once()
+            self.assertEqual(mock_provider.speech.call_args.args[0], 'hello world')
+            self.assertEqual(
+                mock_provider.speech.call_args.kwargs,
+                {
+                    'language': 'de',
+                    'model': 'foo',
+                    'response_format': 'mp3',
+                    'voice': 'robot',
+                    'stream': True,
+                    'stream_format': 'sse',
+                    'speed': None,
+                },
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'text/event-stream')
+            streamed_events = [
+                json.loads(d.split(b'data: ')[-1]) if d.startswith(b'data:') else d for d in resp.iter_encoded()
+            ]
+            self.assertEqual(len(streamed_events), len(streamed_chunks) + 1)  # +1 is the completion chunk
+            for event, chunk in zip(streamed_events, streamed_chunks):
+                self.assertEqual(event['audio'], b64encode(chunk).decode('utf-8'))
+            self.assertEqual(
+                subdict(streamed_events[-1], ['type', 'usage']),
+                {
+                    "type": "speech.audio.done",
+                    "usage": {
+                        'tokens': 1000,
+                    },
                 },
             )
 

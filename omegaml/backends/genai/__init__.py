@@ -1,5 +1,7 @@
+from base64 import b64decode
 from types import FunctionType
 
+from omegaml.backends.genai.modality.multicontent import is_base64 as is_base64
 from omegaml.backends.virtualobj import VirtualObjectBackend, VirtualObjectHandler
 
 
@@ -95,6 +97,7 @@ class ConversationModelBackendMixin:
         data = data[0] if isinstance(data, list) else data
         # unpack task payload to match model's method signature
         audio = data.pop('audio') if isinstance(data, dict) else data
+        audio = b64decode(audio) if is_base64(audio) else audio
         kwargs.update(data if isinstance(data, dict) else {})
         return model.transcribe(audio, **kwargs)
 

@@ -10,7 +10,7 @@ from http import HTTPStatus
 import celery
 import flask
 from celery.result import AsyncResult, EagerResult
-from flask import request
+from flask import Response, request
 from werkzeug.exceptions import NotFound
 
 EAGER_RESULTS = {}
@@ -131,6 +131,8 @@ class AsyncResponseMixin:
             body, status, headers = result
         elif isinstance(result, tuple) and len(result) == 4 and isinstance(result[1], int):
             body, status, headers, cookies = result
+        elif isinstance(result, Response):
+            return result
         else:
             body, status, headers = result, status or HTTPStatus.OK, {}
         return self.response(body, int(status), headers, cookies, request=request)

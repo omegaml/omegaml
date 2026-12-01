@@ -84,7 +84,10 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
                 'resource_uri': resource_name,
             }
             if raw:
-                result.update(result.pop('result', {}))
+                if isinstance(bare_result, dict):
+                    result.update(result.pop('result', {}))
+                else:
+                    result = result.pop('result')
         return result
 
     def fit(self, model_id, query, payload):
@@ -154,7 +157,16 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         files = payload.pop('files', payload)
         audio = files.get('file') or tryOr(lambda: files.get(next(files.keys())), None)
         payload.setdefault('audio', audio)
-        promise = self.om.runtime.model(model_id).transcribe(datax, **format_kwargs)
+        # as_dict=False ensures we get a dictionary
+        # => {'format': '...', 'response': <raw data> }
+        # -- this will be converted to an actual result by self.prepare_result()
+        promise = self.om.runtime.model(model_id).transcribe(
+            datax,
+            **{
+                **format_kwargs,
+                'as_dict': not format_kwargs.get('stream', False),
+            },
+        )
         # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
         result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
         return result
@@ -165,7 +177,8 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         datax = payload or (query.get('dataX') or query.get('input') or payload)
         promise = self.om.runtime.model(model_id).speech(datax, **format_kwargs)
         # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
-        result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
+        if not self.is_async:
+            result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
         return result
 
     def models(self, model_id, query, payload):
