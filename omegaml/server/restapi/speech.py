@@ -41,8 +41,7 @@ def create_api(api):
     class AudioSpeech(OmegaFlaskResourceMixin, AsyncResponseMixin, Resource):
         @api.doc('synthesize speech from text')
         @api.expect(SpeechInput)
-        # @api.marshal_with(SpeechOutputGeneric, code=200) # not a good match because not all output is json. kept
-        # here for reference
+        @api.marshal_with(SpeechOutputGeneric, code=200)
         @api.response(200, 'Audio file generated successfully')
         @api.response(400, 'Invalid request parameters')
         def post(self, model_id, action=None):

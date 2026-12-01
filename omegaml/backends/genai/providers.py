@@ -1,18 +1,17 @@
 import json
 import re
 from collections.abc import Generator
-from io import BytesIO, FileIO
+from io import BytesIO
 from pathlib import Path
-from typing import Literal, Union
+from typing import Literal
 from urllib.parse import urljoin
 
 import requests
 from openai import OpenAI
-from requests._types import SupportsRead
+from requests import Response
 
+from omegaml.backends.genai.modality.multicontent import extract_base64, is_base64
 from omegaml.util import ensure_list, tryOr
-
-filelike = Union[Path, FileIO, BytesIO, SupportsRead]
 
 
 class Provider:
@@ -52,9 +51,11 @@ class MultimodalProvider(Provider):
         voice: Literal["alloy", "echo", "fable", "onyx", "nova", "shimmer"] = "alloy",
         response_format: Literal["mp3", "wav", "opus"] = "wav",
         speed: float = 1.0,
-        stream: bool = False,
         output_path: Path | str | None = None,
-    ) -> bytes:
+        stream: bool = False,
+        stream_format: str = 'sse',
+        **kwargs,
+    ) -> bytes | Path | Response:
         """
         Generate speech from ``text`` and optionally write it to a file.
 
@@ -72,11 +73,13 @@ class MultimodalProvider(Provider):
             Playback speed (0.25-4.0).
         output_path: Path|str|None, default ``None``
             If provided, the resulting audio bytes are written to this file.
+        stream: bool, defaults to False, if True, sets the stream_format in the provider's payload
+        stream_format: str, defaults to 'sse', only passed if stream is True
 
         Returns
         -------
-        bytes
-            Raw audio data returned by the API.
+        bytes|str|Response
+            Raw audio data returned by the API or output_path, of Response if stream=True
 
         Raises
         ------
@@ -101,29 +104,32 @@ class MultimodalProvider(Provider):
             "language": language,
         }
         if stream:
-            payload.update(stream_format='sse')
+            payload.update(stream_format=stream_format or 'audio')
+        payload.update(kwargs)
 
         resp = requests.post(endpoint, headers=headers, data=json.dumps(payload))
         resp.raise_for_status()  # propagate HTTP errors
 
-        audio_bytes = resp.content
+        audio_stream = [resp.content] if not stream else resp
 
         if output_path is not None:
-            Path(output_path).write_bytes(audio_bytes)
-            return output_path
+            for chunk in audio_stream:
+                Path(output_path).write_bytes(chunk)
+            return Path(output_path)
 
-        return audio_bytes if not stream else resp
+        return audio_stream[0] if not stream else resp
 
     def transcribe(
         self,
-        audio_path: str | Path | bytes | filelike,
+        audio_path: str | Path | bytes,
         *,
         model: str = "Whisper-Tiny",
         language: str | None = None,
         response_format: Literal["json", "text", "srt", "verbose_json", "vtt"] = "json",
         temperature: float = 0.0,
         stream: bool = False,
-    ) -> str | dict | requests.Response:
+        **kwargs,
+    ) -> str | dict | bytes:
         """
         Transcribe an audio file with an OpenAI‑compatible Whisper endpoint.
 
@@ -147,7 +153,7 @@ class MultimodalProvider(Provider):
 
         Returns
         -------
-        str | dict | requests.Response
+        str | dict | bytes
             The transcription in the requested format.
         """
         url = f"{self.base_url}/audio/transcriptions"
@@ -163,6 +169,7 @@ class MultimodalProvider(Provider):
             "temperature": str(temperature),
             "stream": stream,
         }
+        data.update(kwargs)
 
         if isinstance(audio_path, (str, Path)) and Path(audio_path).exists():
             fobj = Path(audio_path).open('rb')  # ruff: ignore[open-file-with-context-handler]
@@ -171,6 +178,10 @@ class MultimodalProvider(Provider):
             name = getattr(audio_path, 'name', 'audio.wav')
             fobj = audio_path  # type io.BytesIO
             files = {"file": (name, audio_path, "application/octet-stream")}
+        elif is_base64(audio_path) or str(audio_path).startswith('data:'):
+            name = 'audio.wav'
+            fobj = BytesIO(extract_base64(audio_path, default=b'-invalid-base64-'))
+            files = {"file": (name, fobj, "application/octet-stream")}
         elif isinstance(audio_path, bytes):
             name = 'audio.wav'
             fobj = BytesIO(audio_path)
@@ -190,7 +201,7 @@ class MultimodalProvider(Provider):
             return response.json()
         elif response_format in ('srt', 'vtt'):
             return response.text.strip()
-        return response
+        return response.content
 
     def generate_image(
         self,

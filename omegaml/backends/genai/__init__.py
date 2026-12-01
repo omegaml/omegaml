@@ -1,5 +1,7 @@
+from base64 import b64decode
 from types import FunctionType
 
+from omegaml.backends.genai.modality.multicontent import is_base64 as is_base64
 from omegaml.backends.virtualobj import VirtualObjectBackend, VirtualObjectHandler
 
 
@@ -64,6 +66,7 @@ class ConversationModelBackendMixin:
         model = self.get(modelname)
         model.load()
         data = self._resolve_input_data('generate', Xname, **kwargs)
+        data = data[0] if isinstance(data, list) else data
         return model.generate(data)
 
     def embed(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
@@ -76,8 +79,8 @@ class ConversationModelBackendMixin:
             dimensions = None  # default to None, let the model decide
         elif isinstance(data, list):
             # a list of documents
-            data = data[0] if isinstance(data, list) and len(data) == 1 else data
-            documents = data.get('documents', data) if isinstance(data, dict) else data
+            data = data[0] if isinstance(data, list) else data
+            documents = data.get('documents') or data.get('input') or data if isinstance(data, dict) else data
             dimensions = data.get('dimensions', None) if isinstance(data, dict) else None
         elif isinstance(data, dict):
             # a dict with documents, e.g. {'documents': ['doc1', 'doc2']}
@@ -85,19 +88,28 @@ class ConversationModelBackendMixin:
             # -- 'documents' is the omegaml format
             documents = data.get('documents', []) or data.get('input', [])
             dimensions = data.get('dimensions', None)
-        return model.embed(documents, dimensions=dimensions)
+        return model.embed(documents, dimensions=dimensions, **kwargs)
 
     def transcribe(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
         model = self.get(modelname)
         model.load()
         data = self._resolve_input_data('transcribe', Xname, **kwargs)
-        return model.transcribe(data, **kwargs)
+        data = data[0] if isinstance(data, list) else data
+        # unpack task payload to match model's method signature
+        audio = data.pop('audio') if isinstance(data, dict) else data
+        audio = b64decode(audio) if is_base64(audio) else audio
+        kwargs.update(data if isinstance(data, dict) else {})
+        return model.transcribe(audio, **kwargs)
 
     def speech(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
         model = self.get(modelname)
         model.load()
         data = self._resolve_input_data('speech', Xname, **kwargs)
-        return model.speech(data, **kwargs)
+        data = data[0] if isinstance(data, list) else data
+        # unpack task payload to match model's method signature
+        text = data.pop('input') if isinstance(data, dict) else data
+        kwargs.update(data if isinstance(data, dict) else {})
+        return model.speech(text, **kwargs)
 
     def predict(self, *args, **kwargs):
         raise NotImplementedError('A GenAIModel does not support prediction, use complete or generate')

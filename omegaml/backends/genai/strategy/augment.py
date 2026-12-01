@@ -4,7 +4,9 @@ from jinja2.sandbox import SandboxedEnvironment
 
 from omegaml.backends.genai.retrieval.index import DocumentIndex
 from omegaml.backends.genai.strategy.mixinbase import ConversationModelMixinBase
-from omegaml.util import utcnow
+from omegaml.util import ensure_list, utcnow
+
+STRING_ONLY_MARKER = '_content_is_string_only'
 
 
 class AugmentationMixin(ConversationModelMixinBase):
@@ -60,8 +62,20 @@ class AugmentationMixin(ConversationModelMixinBase):
         return template.render(**context).strip()
 
     def _augment_message(self, message, documents: DocumentIndex = None, query=None, template=None):
-        augmented = self._augment_prompt(
-            message.get('content', ''), documents=documents, query=query, template=template
-        )
-        message['content'] = augmented or message.get('content')
+        # ensure common message structure
+        # -- ensure 'content' is a list of dicts for easy augmentation of text parts
+        # -- e.g. [{"type": "text", "text": content}]
+        content = message.get('content', '')
+        if isinstance(content, str):
+            content = message['content'] = [{"type": "text", "text": content}]
+            message[STRING_ONLY_MARKER] = True
+        for msgpart in ensure_list(content):
+            if msgpart.get('type') == 'text':
+                augmented = self._augment_prompt(
+                    msgpart.get('text', ''), documents=documents, query=query, template=template
+                )
+                msgpart['text'] = augmented or msgpart.get('text', '')
+        # revert back string-only content
+        if message.pop(STRING_ONLY_MARKER, False):
+            message['content'] = message['content'][0]['text']
         return message

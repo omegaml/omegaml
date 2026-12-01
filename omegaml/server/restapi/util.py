@@ -6,7 +6,8 @@ from flask import make_response
 from flask_restx import Model, abort, fields
 from werkzeug.exceptions import BadRequest, HTTPException
 
-from omegaml.util import MongoEncoder, isTrue, load_class
+from omegaml.backends.restapi.resource import OmegaResourceBase
+from omegaml.util import MongoEncoder, isTrue
 
 
 class StrictModel(Model):
@@ -39,7 +40,7 @@ class strict:
         return smodel
 
 
-class OmegaFlaskResourceMixin:
+class OmegaFlaskResourceMixin(OmegaResourceBase):
     """
     helper mixin to resolve the request to a configured Omega instance
     """
@@ -82,15 +83,19 @@ class OmegaFlaskResourceMixin:
         from omegaml.server.restapi.resources import omega_api
 
         query, payload = flask.request.args.to_dict(), None
-        if flask.request.is_json:
-            payload = omega_api.payload
-        elif flask.request.mimetype == 'multipart/form-data':
-            payload = {
-                **flask.request.form,
-                'files': {name: b64encode(f.read()) for name, f in flask.request.files.items()},
-            }
-        else:
-            abort(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+        if flask.request.method.lower() in ('post', 'put', 'delete', 'patch'):
+            if flask.request.is_json:
+                payload = omega_api.payload
+            elif flask.request.mimetype == 'multipart/form-data':
+                # file uploads in flask
+                # -- server-side https://flask.palletsprojects.com/en/stable/patterns/fileuploads/
+                # -- test-client https://werkzeug.palletsprojects.com/en/stable/test/
+                payload = {
+                    **flask.request.form,
+                    'files': {name: b64encode(f.read()).decode('utf-8') for name, f in flask.request.files.items()},
+                }
+            else:
+                abort(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
         # format
         # -- handle list or dict payload
         format_payload = (
@@ -139,6 +144,9 @@ class OmegaFlaskResourceMixin:
 
     def response(self, body, status, headers, cookies, request=None):
         # request may be required in subclasses of AsyncResponseMixin, e.g. Django tastypie Resource.create_response
+        is_binary_body, body, headers = self._convert_binary_body(body, headers)
+        if is_binary_body:
+            return make_response(body, status, headers)
         if not cookies:
             return body, status, headers
         resp = make_response((body, status, headers))
@@ -171,18 +179,6 @@ class OmegaFlaskResourceMixin:
         exc = HTTPException(message)
         exc.code = status_code
         return exc
-
-    def _get_resource_method(self, resource_name, method_name, **kwargs):
-        RESOURCE_REGISTRY = {
-            '_generic_model_resource': 'omegaml.backends.restapi.model.GenericModelResource',
-            '_generic_script_resource': 'omegaml.backends.restapi.script.GenericScriptResource',
-            '_generic_service_resource': 'omegaml.backends.restapi.service.GenericServiceResource',
-            '_generic_job_resource': 'omegaml.backends.restapi.job.GenericJobResource',
-        }
-        resource_cls = load_class(RESOURCE_REGISTRY[resource_name])
-        resource = resource_cls(self._omega, **kwargs)
-        meth = getattr(resource, method_name)
-        return meth
 
     @property
     def celeryapp(self):

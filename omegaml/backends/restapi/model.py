@@ -6,7 +6,7 @@ import pandas as pd
 from omegaml import _base_config
 from omegaml.backends.restapi.resource import GenericResourceMixin
 from omegaml.backends.restapi.streamable import StreamableResourceMixin
-from omegaml.util import ensure_json_serializable, isTrue
+from omegaml.util import ensure_json_serializable, isTrue, tryOr
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,10 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
                 'resource_uri': resource_name,
             }
             if raw:
-                result.update(result.pop('result', {}))
+                if isinstance(bare_result, dict):
+                    result.update(result.pop('result', {}))
+                else:
+                    result = result.pop('result')
         return result
 
     def fit(self, model_id, query, payload):
@@ -147,8 +150,23 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         model_id = self._resolve_model_id(model_id, payload)
         format_kwargs = self._result_format_kwargs(query, payload)
         datax = payload or (query.get('dataX') or query.get('audio') or payload)
-        payload.setdefault('audio', payload.pop('files', payload).get('file'))
-        promise = self.om.runtime.model(model_id).transcribe(datax, **format_kwargs)
+        # files are standardized by OmegaFlaskResourceMixin.get_query_payload()
+        # -- 'files' is a dict of name => b64encode(file.read()), where name is 'file' by default
+        # -- 'audio' could be a deliberately set parameter by the json version of the API (takes precedence)
+        # -- at most one file is accepted
+        files = payload.pop('files', payload)
+        audio = files.get('file') or tryOr(lambda: files.get(next(files.keys())), None)
+        payload.setdefault('audio', audio)
+        # as_dict=False ensures we get a dictionary
+        # => {'format': '...', 'response': <raw data> }
+        # -- this will be converted to an actual result by self.prepare_result()
+        promise = self.om.runtime.model(model_id).transcribe(
+            datax,
+            **{
+                **format_kwargs,
+                'as_dict': not format_kwargs.get('stream', False),
+            },
+        )
         # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
         result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
         return result
@@ -159,20 +177,27 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         datax = payload or (query.get('dataX') or query.get('input') or payload)
         promise = self.om.runtime.model(model_id).speech(datax, **format_kwargs)
         # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
-        result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
+        if not self.is_async:
+            result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
         return result
 
     def models(self, model_id, query, payload):
         # endpoint according to https://platform.openai.com/docs/api-reference/models/
         # same code as AIPromptsView.members
-        excludes = (lambda m: m.name.startswith('_'), lambda m: m.name.startswith('experiments/'))
-        items = [m for m in self.om.models.list('prompts/*', raw=True) if not any(e(m) for e in excludes)]
-        items += [m for m in self.om.models.list('assistants/*', raw=True) if not any(e(m) for e in excludes)]
+        default_patterns = {
+            'excludes': ['experiments/', '_*'],
+            'includes': ['prompts/*', 'assistants/*', 'llms/*'],
+        }
+        dashboard_meta = self.om.models.metadata('.system/dashboard')
+        meta_patterns = dashboard_meta.attributes.get('api/models', {}) if dashboard_meta else {}
+        patterns = {**default_patterns, **meta_patterns}
+        excludes = {m for p in patterns['excludes'] for m in self.om.models.list(p)}
+        items = [m for p in patterns['includes'] for m in self.om.models.list(p, raw=True) if m.name not in excludes]
         models = {
             "object": "list",
             "data": [
                 {
-                    "id": m.name,
+                    "id": str(m.name),
                     "object": "model",
                     "created": int(m.created.timestamp()),
                     "owned_by": "omegaml",
