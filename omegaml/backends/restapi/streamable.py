@@ -64,7 +64,6 @@ class StreamableResourceMixin:
             str | tuple: a serializable result (str) or a Flask-compatible tuple of (body, status_code, location, cookies)
         """
         stream = stream or promise.id  # type: str
-        streamer = streamer or self.streamer or self.om.defaults.OMEGA_EVENTS_STREAMER
         # functions that handle streaming
         #    name => method(stream)
         STREAMERS = {
@@ -155,13 +154,10 @@ class StreamableResourceMixin:
             logger.debug(f'token {token}')
             return session_id, token.decode('utf-8')
 
-        def make_secure_cookies(payload):
+        def make_secure_crumbs(payload):
+            # encrypt payload and issue a session id as a salt for decryption
             session_id, token = encrypt_payload(payload)
-            cookies = {
-                'session_id': session_id,
-                'token': token,
-            }
-            return cookies
+            return f'{session_id}:{token}'
 
         payload = {
             'stream': str(stream),
@@ -169,7 +165,8 @@ class StreamableResourceMixin:
             'qualifier': tryOr(lambda: self.om.runtime.auth.qualifier, None),
             'created': utcnow().isoformat(),
         }
-        cookies = make_secure_cookies(payload)
+        stream_token = make_secure_crumbs(payload)
+        cookies = {'stream-token': stream_token}
         location = self.om.defaults.OMEGA_EVENTS_STREAMER_URL
         # redirect client, preserving the headers and http method
         # -- rfc9110 on 302/307: a user agent MAY change the request method from POST to GET
@@ -177,7 +174,16 @@ class StreamableResourceMixin:
         #    status code can be used instead.
         # -- https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/307
         # -- https://www.rfc-editor.org/rfc/rfc9110#status.307
-        return '', 307, {'Location': location, 'Content-Type': 'text/event-stream'}, cookies
+        return (
+            '',
+            307,
+            {
+                'Location': location,
+                'Content-Type': 'text/event-stream',
+                'Stream-Token': stream_token,
+            },
+            cookies,
+        )
 
 
 def exponential_backoff(
@@ -192,10 +198,10 @@ def exponential_backoff(
     A general-purpose decorator that applies exponential backoff with timeout to
     any polling/streaming function (generator or callable).
 
-    It runs a loop over a generator where each yield value is parsed as the tuple 
+    It runs a loop over a generator where each yield value is parsed as the tuple
     (data, should_stop) = func(*args, **kwargs), where data will be yield further,
     and the loop ends when should_stop is True. If should_stop is false, and if there
-    is no data to yield, the loop sleeps for a computed interval. The interval to sleep 
+    is no data to yield, the loop sleeps for a computed interval. The interval to sleep
     is computed as an exponential backup t, such that initial_interval <= t ** exp + jitter <= max_interval.
     If there is data, the function does not sleep.
 
