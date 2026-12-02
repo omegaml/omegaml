@@ -79,7 +79,7 @@ class MultimodalProvider(Provider):
         Returns
         -------
         bytes|str|Response
-            Raw audio data returned by the API or output_path, of Response if stream=True
+            Raw audio data returned by the API or output_path, or Response if stream=True
 
         Raises
         ------
@@ -128,8 +128,7 @@ class MultimodalProvider(Provider):
         response_format: Literal["json", "text", "srt", "verbose_json", "vtt"] = "json",
         temperature: float = 0.0,
         stream: bool = False,
-        **kwargs,
-    ) -> str | dict | bytes:
+    ) -> str | dict | requests.Response:
         """
         Transcribe an audio file with an OpenAI‑compatible Whisper endpoint.
 
@@ -201,7 +200,7 @@ class MultimodalProvider(Provider):
             return response.json()
         elif response_format in ('srt', 'vtt'):
             return response.text.strip()
-        return response.content
+        return response
 
     def generate_image(
         self,

@@ -177,8 +177,7 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         datax = payload or (query.get('dataX') or query.get('input') or payload)
         promise = self.om.runtime.model(model_id).speech(datax, **format_kwargs)
         # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
-        if not self.is_async:
-            result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
+        result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
         return result
 
     def models(self, model_id, query, payload):
@@ -197,7 +196,7 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
             "object": "list",
             "data": [
                 {
-                    "id": str(m.name),
+                    "id": m.name,
                     "object": "model",
                     "created": int(m.created.timestamp()),
                     "owned_by": "omegaml",
