@@ -3,14 +3,20 @@ import logging
 import numpy as np
 import pandas as pd
 
+from omegaml import _base_config
 from omegaml.backends.restapi.resource import GenericResourceMixin
 from omegaml.backends.restapi.streamable import StreamableResourceMixin
-from omegaml.util import ensure_json_serializable, isTrue
+from omegaml.util import ensure_json_serializable, isTrue, tryOr
 
 logger = logging.getLogger(__name__)
 
 
 class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
+    def __init__(self, om, *args, **kwargs):
+        super().__init__(om, *args, **kwargs)
+        # reset StreamableResourceMixin.streamer
+        self.streamer = self.streamer or _base_config.OMEGA_EVENTS_STREAMER
+
     def is_eager(self):
         return getattr(self.om.runtime.celeryapp.conf, 'CELERY_ALWAYS_EAGER', False)
 
@@ -35,7 +41,6 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         return {
             'raw': isTrue(self.raw or payload.get('raw', False) or query.get('raw')),
             'stream': isTrue(self.stream or payload.get('stream', False) or query.get('stream')),
-            'streamer': self.streamer or payload.get('streamer', False) or query.get('streamer'),
         }
 
     def predict(self, model_id, query, payload):
@@ -142,7 +147,13 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         model_id = self._resolve_model_id(model_id, payload)
         format_kwargs = self._result_format_kwargs(query, payload)
         datax = payload or (query.get('dataX') or query.get('audio') or payload)
-        payload.setdefault('audio', payload.pop('files', payload).get('file'))
+        # files are standardized by OmegaFlaskResourceMixin.get_query_payload()
+        # -- 'files' is a dict of name => b64encode(file.read()), where name is 'file' by default
+        # -- 'audio' could be a deliberately set parameter by the json version of the API (takes precedence)
+        # -- at most one file is accepted
+        files = payload.pop('files', payload)
+        audio = files.get('file') or tryOr(lambda: files.get(next(files.keys())), None)
+        payload.setdefault('audio', audio)
         promise = self.om.runtime.model(model_id).transcribe(datax, **format_kwargs)
         # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
         result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
@@ -161,8 +172,8 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         # endpoint according to https://platform.openai.com/docs/api-reference/models/
         # same code as AIPromptsView.members
         excludes = (lambda m: m.name.startswith('_'), lambda m: m.name.startswith('experiments/'))
-        kind = ['genai.text', 'genai.llm']
-        items = (m for m in self.om.models.list('prompts/*', kind=kind, raw=True) if not any(e(m) for e in excludes))
+        items = [m for m in self.om.models.list('prompts/*', raw=True) if not any(e(m) for e in excludes)]
+        items += [m for m in self.om.models.list('assistants/*', raw=True) if not any(e(m) for e in excludes)]
         models = {
             "object": "list",
             "data": [
