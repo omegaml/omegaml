@@ -9,7 +9,7 @@ from pandas.testing import assert_frame_equal
 from sqlalchemy.engine import Connection, ResultProxy, create_engine
 
 from omegaml import Omega
-from omegaml.backends.sqlalchemy import SQLAlchemyBackend
+from omegaml.backends.sqlalchemy import ENGINE_KWARGS, SQLAlchemyBackend, get_engine_kwargs
 from omegaml.tests.util import OmegaTestMixin
 from omegaml.util import signature
 
@@ -77,6 +77,14 @@ class SQLAlchemyBackendTests(OmegaTestMixin, TestCase):
         om.datasets.get('testsqlite', raw=True, secrets=dict(user='user'), keep=True)
         om.datasets.drop('testsqlite')
         self.assertTrue(len(sqlalchemy.SQLAlchemyBackend._SQLAlchemyBackend__CNX_CACHE) == 0)
+
+    def test_engine_kwargs(self):
+        """test use_setinputsizes is only passed to mssql+pyodbc"""
+        self.assertIs(ENGINE_KWARGS['use_setinputsizes'], False)
+        self.assertNotIn('use_setinputsizes', get_engine_kwargs('sqlite:///test.db'))
+        self.assertNotIn('use_setinputsizes', get_engine_kwargs('mssql+pymssql://u:p@h/db'))
+        kwargs = get_engine_kwargs('mssql+pyodbc://u:p@h/db')
+        self.assertIs(kwargs['use_setinputsizes'], False)
 
     def test_put_connection_with_sql(self):
         """

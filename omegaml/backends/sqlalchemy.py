@@ -47,10 +47,12 @@ ENGINE_KWARGS = dict(
     echo=False,
     pool_pre_ping=bool(os.environ.get('SQLALCHEMY_POOL_PREPING', True) in (True, '1', 'y')),
     pool_recycle=int(os.environ.get('SQLALCHEMY_POOL_RECYCLE', 3600)),
+    use_setinputsizes=False,
 )
 # -- echo=False - do not log to stdout
 # -- pool_pre_ping=True - always check, re-establish connection if no longer working
 # -- pool_recylce=N - do not reuse connections older than N seconds
+# -- use_setinputsizes=False - avoid HY104 invalid precision on SQL Server, see get_engine_kwargs()
 
 logger = logging.getLogger(__name__)
 
@@ -515,7 +517,9 @@ class SQLAlchemyBackend(BaseDataBackend):
             enc_secrets = encoded(secrets or {})
             connection_str = connection_str.format(**enc_secrets)
             cache_key = sha256(f'{name}:{connection_str}'.encode()).hexdigest()
-            engine = self.__CNX_CACHE.get(cache_key) or sqa.create_engine(connection_str, **ENGINE_KWARGS)
+            engine = self.__CNX_CACHE.get(cache_key) or sqa.create_engine(
+                connection_str, **get_engine_kwargs(connection_str)
+            )
             connection = engine.connect()
         except KeyError:
             msg = '{e}, ensure secrets are specified for connection >{connection_str}<'.format(**locals())
@@ -684,6 +688,17 @@ def _is_valid_url(url):
     except:
         valid = False
     return valid
+
+
+def get_engine_kwargs(connection_str):
+    # use_setinputsizes is only accepted by the mssql+pyodbc dialect, other dialects raise TypeError
+    import sqlalchemy
+
+    kwargs = dict(ENGINE_KWARGS)
+    url = sqlalchemy.engine.url.make_url(connection_str)
+    if url.get_backend_name() != 'mssql' or url.get_driver_name() != 'pyodbc':
+        kwargs.pop('use_setinputsizes', None)
+    return kwargs
 
 
 def _dataframe_to_indexcols(df, metadata, index_columns=None):
