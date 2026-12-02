@@ -1,18 +1,17 @@
 import json
 import re
 from collections.abc import Generator
-from io import BytesIO, FileIO
+from io import BytesIO
 from pathlib import Path
-from typing import Literal, Union
+from typing import Literal
 from urllib.parse import urljoin
 
 import requests
 from openai import OpenAI
-from requests._types import SupportsRead
+from requests import Response
 
+from omegaml.backends.genai.modality.multicontent import extract_base64, is_base64
 from omegaml.util import ensure_list, tryOr
-
-filelike = Union[Path, FileIO, BytesIO, SupportsRead]
 
 
 class Provider:
@@ -54,7 +53,7 @@ class MultimodalProvider(Provider):
         speed: float = 1.0,
         stream: bool = False,
         output_path: Path | str | None = None,
-    ) -> bytes:
+    ) -> bytes | Path | Response:
         """
         Generate speech from ``text`` and optionally write it to a file.
 
@@ -75,8 +74,8 @@ class MultimodalProvider(Provider):
 
         Returns
         -------
-        bytes
-            Raw audio data returned by the API.
+        bytes|str|Response
+            Raw audio data returned by the API or output_path, or Response if stream=True
 
         Raises
         ------
@@ -110,13 +109,13 @@ class MultimodalProvider(Provider):
 
         if output_path is not None:
             Path(output_path).write_bytes(audio_bytes)
-            return output_path
+            return Path(output_path)
 
         return audio_bytes if not stream else resp
 
     def transcribe(
         self,
-        audio_path: str | Path | bytes | filelike,
+        audio_path: str | Path | bytes,
         *,
         model: str = "Whisper-Tiny",
         language: str | None = None,
@@ -171,6 +170,10 @@ class MultimodalProvider(Provider):
             name = getattr(audio_path, 'name', 'audio.wav')
             fobj = audio_path  # type io.BytesIO
             files = {"file": (name, audio_path, "application/octet-stream")}
+        elif is_base64(audio_path) or str(audio_path).startswith('data:'):
+            name = 'audio.wav'
+            fobj = BytesIO(extract_base64(audio_path, default=b'-invalid-base64-'))
+            files = {"file": (name, fobj, "application/octet-stream")}
         elif isinstance(audio_path, bytes):
             name = 'audio.wav'
             fobj = BytesIO(audio_path)
