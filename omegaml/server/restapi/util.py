@@ -92,7 +92,10 @@ class OmegaFlaskResourceMixin(OmegaResourceBase):
                 # -- test-client https://werkzeug.palletsprojects.com/en/stable/test/
                 payload = {
                     **flask.request.form,
-                    'files': {name: b64encode(f.read()).decode('utf-8') for name, f in flask.request.files.items()},
+                    'files': {
+                        name: b64encode(self.acceptable_document_format(name, f.read())).decode('utf-8')
+                        for name, f in flask.request.files.items()
+                    },
                 }
             else:
                 abort(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)

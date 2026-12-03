@@ -35,6 +35,11 @@ class OpenAIClientLiveTests(unittest.TestCase):
         API_MODEL = 'kokoro-v1'
         OMEGA_MODEL = 'llms/kokoro'
         om.models.put(f'{OPENAI_BASEURL};model={API_MODEL}', OMEGA_MODEL)
+        # image generation model
+        OPENAI_BASEURL = 'openai+http://arwen-192.168.1.175.nip.io:13305/v1'
+        API_MODEL = 'Flux-2-Klein-9B-GGUF'
+        OMEGA_MODEL = 'llms/flux'
+        om.models.put(f'{OPENAI_BASEURL};model={API_MODEL}', OMEGA_MODEL)
         self.base_url = os.getenv("OPENAI_BASE_URL", om_openai_base_url)
         self.api_key = os.getenv("OPENAI_API_KEY", f"{om_userid}:{om_apikey}") if om_userid else 'no-apikey'
         self.model = os.getenv("CHAT_MODEL", "llms/qwen")
@@ -182,6 +187,59 @@ class OpenAIClientLiveTests(unittest.TestCase):
         self.assertGreater(len(response.strip()), 0, "Expected non-empty VTT response")
         self.assertIn("WEBVTT", response, "Expected VTT header")
         print(f"VTT output:\n{response}")
+
+    def test_image_generation(self):
+        """Generate an image and verify we get a valid response."""
+        response = self.client.images.generate(
+            model=os.getenv("IMAGE_MODEL", "llms/flux"),
+            prompt="A simple geometric shape: a red circle on a blue background",
+            size="256x256",
+            n=1,
+        )
+        # --- assertions ---
+        self.assertIsNotNone(response)
+        self.assertTrue(len(response.data) > 0, "Expected at least one image")
+        image = response.data[0]
+        # Some servers may return b64_json instead of url
+        has_url = bool(image.url)
+        has_b64 = bool(getattr(image, "b64_json", None))
+        self.assertTrue(
+            has_url or has_b64,
+            "Expected either 'url' or 'b64_json' in response",
+        )
+        if has_b64:
+            import base64
+
+            raw = base64.b64decode(image.b64_json)
+            self.assertGreater(len(raw), 0, "Expected non-empty image bytes")
+        print(f"Image generated: url={image.url or '(b64)'}")
+
+    def test_image_edit(self):
+        """Edit an image and verify we get a valid response."""
+        response = self.client.images.edit(
+            model=os.getenv("IMAGE_MODEL", "llms/flux"),
+            image=self.image_path,
+            prompt='edit this image',
+            n=1,
+            size="256x256",
+        )
+        # --- assertions ---
+        self.assertIsNotNone(response)
+        self.assertTrue(len(response.data) > 0, "Expected at least one image")
+        image = response.data[0]
+        # Some servers may return b64_json instead of url
+        has_url = bool(image.url)
+        has_b64 = bool(getattr(image, "b64_json", None))
+        self.assertTrue(
+            has_url or has_b64,
+            "Expected either 'url' or 'b64_json' in response",
+        )
+        if has_b64:
+            import base64
+
+            raw = base64.b64decode(image.b64_json)
+            self.assertGreater(len(raw), 0, "Expected non-empty image bytes")
+        print(f"Image generated: url={image.url or '(b64)'}")
 
 
 if __name__ == "__main__":

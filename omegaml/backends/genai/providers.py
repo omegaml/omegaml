@@ -216,8 +216,8 @@ class MultimodalProvider(Provider):
         response_format: Literal["url", "b64_json"] = "b64_json",
         style: Literal["vivid", "natural"] | None = None,
         quality: Literal["standard", "hd"] | None = None,
-        raw: bool = False,
-    ) -> list[str] | list[dict]:
+        **kwargs,
+    ) -> dict:
         """
         Create images from a text prompt via the ``/v1/images/generations`` endpoint.
 
@@ -240,21 +240,16 @@ class MultimodalProvider(Provider):
             don’t support it.
         quality : str | None, optional
             ``"standard"`` or ``"hd"`` (available on some providers).
-        raw : bool, optional, default False, if True returns the raw unparsed data
 
         Returns
         -------
-        list[str] | list[dict]
-            If ``response_format="url"``, a list of URLs (``list[str]``);
-            if ``response_format="b64_json"``, a list of dictionaries containing
-            ``{'b64_json': '<base64 data>'}``.
+        dict|list: {'data': ['b64_json': ... | 'url': ...]} if raw is True, else the list of images
         """
         url = f"{self.base_url}/images/generations"
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
-
         payload: dict = {
             "model": model,
             "prompt": prompt,
@@ -263,26 +258,89 @@ class MultimodalProvider(Provider):
             "steps": steps,
             "response_format": response_format,
         }
-
-        # Optional parameters – only include them when the caller supplies a value
         if style:
             payload["style"] = style
         if quality:
             payload["quality"] = quality
-
+        payload.update(kwargs)
+        # call model
         response = requests.post(url, headers=headers, json=payload)
         response.raise_for_status()
         data = response.json()
-
         # The response schema is ``{"data": [{"url": ...}, ...]}`` for url format
         # or ``{"data": [{"b64_json": ...}, ...]}`` for base‑64 format.
-        return (
-            data
-            if raw
-            else [
-                item.get("url") if response_format == "url" else item.get('b64_json') for item in data.get("data", [])
-            ]
-        )
+        return data
+
+    def edit_image(
+        self,
+        prompt: str,
+        image: str | Path | bytes,
+        model: str = "dall-e-2",
+        n: int = 1,
+        size: Literal["256x256", "512x512", "1024x1024"] = "256x256",
+        mask: str | Path | bytes | None = None,
+        response_format: Literal["url", "b64_json"] = "b64_json",
+        **kwargs,
+    ) -> dict:
+        """
+        Edit or inpaint an image via the ``/images/edits`` endpoint.
+
+        Parameters
+        ----------
+        prompt : str
+            Text description of the edits to apply.
+        image : str | Path | bytes
+            The initial image to edit.
+        mask : str | Path | bytes
+            The mask to edit the image (white areas edit, black areas are kept)
+        model : str, default ``"dall-e-2"``
+            Model identifier for editing images.
+        n : int, default ``1``
+            Number of edited images to generate.
+        size : str, default ``"1024x1024"``
+            Desired pixel dimensions of the output images.
+        mask : str | Path | bytes | None, optional
+            A separate image specifying the region to edit (used for inpainting).
+        response_format : str, default ``"b64_json"``
+            ``"url"`` returns hosted image URLs; ``"b64_json"`` returns base64-encoded data.
+
+        Returns
+        -------
+        dict|list: {'data': ['b64_json': ... | 'url': ...]} if raw is True, else the list of images
+        """
+        url = f"{self.base_url}/images/edits"
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+
+        def _fmt_file(f_obj, default_name):
+            if isinstance(f_obj, (str, Path)) and Path(f_obj).exists():
+                return (Path(f_obj).name, Path(f_obj).open('rb'), "image/png")
+            elif hasattr(f_obj, 'read'):
+                return (getattr(f_obj, 'name', default_name), f_obj, "application/octet-stream")
+            elif isinstance(f_obj, bytes):
+                return (default_name, BytesIO(f_obj), "image/png")
+            elif is_base64(f_obj) or str(f_obj).startswith("data:"):
+                return (default_name, BytesIO(extract_base64(f_obj, default=b"-invalid-")), "image/png")
+            else:
+                raise ValueError(f"Unsupported image/mask type: {type(f_obj)}")
+
+        files = {"image": _fmt_file(image, "input.png")}
+        if mask is not None:
+            files["mask"] = _fmt_file(mask, "mask.png")
+
+        data = {
+            "model": model,
+            "prompt": prompt,
+            "n": n,
+            "size": size,
+            "response_format": response_format,
+        }
+        kwargs.update(data)
+
+        resp = requests.post(url, headers=headers, data=data, files=files)
+        resp.raise_for_status()
+
+        data = resp.json()
+        return data
 
     def completions(
         self,

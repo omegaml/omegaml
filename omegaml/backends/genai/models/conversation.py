@@ -13,6 +13,7 @@ from omegaml.backends.genai.strategy.augment import AugmentationMixin
 from omegaml.backends.genai.strategy.chat import ChatMixin
 from omegaml.backends.genai.strategy.completions import CompletionsMixin
 from omegaml.backends.genai.strategy.embeddings import EmbeddingsMixin
+from omegaml.backends.genai.strategy.images import ImagesMixin
 from omegaml.backends.genai.strategy.provider import ProviderMixin
 from omegaml.backends.genai.strategy.toolcalling import ToolCallingMixin
 from omegaml.backends.genai.strategy.tracing import TracingMixin
@@ -361,6 +362,7 @@ class ConversationModel(
     ToolCallingMixin,
     AugmentationMixin,
     AudioMixin,
+    ImagesMixin,
     EmbeddingsMixin,
     ProviderMixin,
     ChatMixin,

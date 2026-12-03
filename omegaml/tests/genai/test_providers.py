@@ -47,6 +47,15 @@ class TestMultimodalProvider(unittest.TestCase):
         self.p.completions([{"role": "user", "content": "Hi"}])
         mock_post.assert_called_once()
 
+    @patch("requests.post")
+    def test_edit_image(self, mock_post):
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = {"data": [{"b64_json": "edited"}]}
+        mock_resp.raise_for_status = MagicMock()
+        mock_post.return_value = mock_resp
+        self.p.edit_image(image=b"img", mask=b"mask", prompt="change to blue")
+        mock_post.assert_called_once()
+
 
 class TestOpenAIProvider(unittest.TestCase):
     def setUp(self):

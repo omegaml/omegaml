@@ -141,6 +141,7 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
     def embed(self, model_id, query, payload):
         model_id = self._resolve_model_id(model_id, payload)
         format_kwargs = self._result_format_kwargs(query, payload)
+        format_kwargs.pop('stream', False)
         datax = payload or (query.get('datax') or query.get('prompt') or payload)
         promise = self.om.runtime.model(model_id).embed(datax, **format_kwargs)
         result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
@@ -167,7 +168,6 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
                 'as_dict': not format_kwargs.get('stream', False),
             },
         )
-        # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
         result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
         return result
 
@@ -176,11 +176,55 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
         format_kwargs = self._result_format_kwargs(query, payload)
         datax = payload or (query.get('dataX') or query.get('input') or payload)
         promise = self.om.runtime.model(model_id).speech(datax, **format_kwargs)
-        # TODO how do we output raw format when it is not json? prepare_result needs to handle this case
+        result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
+        return result
+
+    def generate_image(self, model_id, query, payload):
+        model_id = self._resolve_model_id(model_id, payload)
+        format_kwargs = self._result_format_kwargs(query, payload)
+        format_kwargs.pop('stream', False)
+        datax = payload or (query.get('dataX') or query.get('input') or payload)
+        promise = self.om.runtime.model(model_id).generate_image(datax, **format_kwargs)
+        result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
+        return result
+
+    def edit_image(self, model_id, query, payload):
+        model_id = self._resolve_model_id(model_id, payload)
+        format_kwargs = self._result_format_kwargs(query, payload)
+        format_kwargs.pop('stream', False)
+        datax = payload or (query.get('dataX') or query.get('input') or payload)
+        # files are standardized by OmegaFlaskResourceMixin.get_query_payload()
+        # -- 'files' is a dict of name => b64encode(file.read()), where name is 'file' by default
+        # -- 'image' could be a deliberately set parameter by the json version of the API (takes precedence)
+        # -- at most one file is accepted
+        files = payload.pop('files', payload)
+        image = files.get('file') or tryOr(lambda: files.get('image'), None)
+        mask = tryOr(lambda: files.get('mask'), None)
+        payload.setdefault('image', image)
+        payload.setdefault('mask', mask)
+        promise = self.om.runtime.model(model_id).edit_image(datax, **format_kwargs)
         result = self.prepare_result(promise, model_id=model_id, **format_kwargs) if not self.is_async else promise
         return result
 
     def models(self, model_id, query, payload):
+        """list all models
+
+        The list of models is filtered according to filter metadata.attributes['api/models'] of 'models/.system/dashboard',
+        using patterns specified as {'excludes': ['pattern', ...], 'includes': ['pattern', ...]}. Each pattern is
+        passed to om.models.list() to build the set of models included - set the set of models excluded.
+
+        The default patterns are defined as::
+
+            default_patterns = {
+               'excludes': ['experiments/', '_*'],
+               'includes': ['prompts/*', 'assistants/*', 'llms/*'],
+            }
+
+        .. versionadded:: 0.17.0
+
+        .. versionchanged:: NEXT
+            enable user-specified list of inclusiosn and exclusions
+        """
         # endpoint according to https://platform.openai.com/docs/api-reference/models/
         # same code as AIPromptsView.members
         default_patterns = {
@@ -198,6 +242,7 @@ class GenericModelResource(GenericResourceMixin, StreamableResourceMixin):
                 {
                     "id": m.name,
                     "object": "model",
+                    "docs": m.attributes.get('docs'),
                     "created": int(m.created.timestamp()),
                     "owned_by": "omegaml",
                 }

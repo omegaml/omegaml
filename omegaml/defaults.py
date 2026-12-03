@@ -275,6 +275,9 @@ OMEGA_EVENTS_BATCHSIZE = int(os.environ.get('OMEGA_EVENTS_TIMEOUT', '10'))
 OMEGA_VECTORDB_URL = os.environ.get('OMEGA_VECTORDB_URL', 'vector+mongodb://')
 #: show loading progress, defaults to True, set to '0' to disable
 OMEGA_SHOW_PROGRESS = truefalse(os.environ.get('OMEGA_SHOW_PROGRESS', '1'))
+#: mimetypes accepted on file upload to rest api
+_default_mimetypes = 'image/png,image/jpeg,image/jpg,image/gif,application/pdf,audio/wav,audio/mpeg,image/bmp'
+OMEGA_UPLOAD_MIMETYPES = os.environ.get('OMEGA_UPLOAD_MIMETYPES', _default_mimetypes).split(',')
 
 
 # =========================================
@@ -577,6 +580,8 @@ def setup_logging():
         'celery.utils.functional': 'ERROR',
         # omega store is too verbose
         'omegaml.store.base': 'ERROR',
+        # watchog is too verbose,
+        'watchdog.observers': 'ERROR',
     }
     for name, level in default_loglevels.items():
         pymongo_logger = logging.getLogger(name)

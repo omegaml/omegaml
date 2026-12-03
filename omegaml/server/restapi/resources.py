@@ -18,7 +18,7 @@ from werkzeug.exceptions import NotFound
 
 from omegaml import _base_config
 from omegaml.backends.restapi.asyncrest import AsyncResponseMixin, AsyncTaskResourceMixin, resolve
-from omegaml.server.restapi import speech, transcriptions
+from omegaml.server.restapi import speech, transcriptions, images
 from omegaml.server.restapi.util import AnyObject, OmegaFlaskResourceMixin, strict
 from omegaml.util import isTrue
 
@@ -150,6 +150,7 @@ def create_app(url_prefix=None):
         add_api_endpoints(api)
         transcriptions.create_api(api)
         speech.create_api(api)
+        images.create_api(api)
 
     return omega_bp
 
