@@ -1,6 +1,7 @@
 import json
 import unittest
 from base64 import b64encode
+from io import BytesIO
 from pathlib import Path
 from unittest import mock
 
@@ -327,6 +328,23 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
             },
         )
 
+    def test_openai_audio_transcribe_invalid_file(self):
+        self._setup_voice_model()
+        file = BytesIO(b'invalid file')
+        # TODO: use an actual model to test end to end (whisper-1 does not exist)
+        resp = self.client.post(
+            '/api/openai/v1/audio/transcriptions',
+            data={
+                'file': file,
+                'name': 'test.wav',
+                'model': 'voicemodel',
+            },
+            content_type='multipart/form-data',
+            auth=self.auth,
+            headers=self._headers,
+        )
+        self.assertEqual(resp.status_code, 400)
+
     def test_openai_audio_transcribe_stream(self):
         self._setup_voice_model()
         wav_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/sample.wav'
@@ -412,7 +430,6 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 'hello world',
                 dimensions=256,
                 model='foo',
-                stream=False,
             )
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.headers['Content-Type'], 'application/json')
@@ -469,7 +486,6 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                 ['hello world', 'hello again'],
                 dimensions=256,
                 model='foo',
-                stream=False,
             )
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.headers['Content-Type'], 'application/json')
@@ -802,6 +818,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                     'voice': 'robot',
                     'stream': False,
                     'stream_format': None,
+                    'output_path': None,
                 },
             )
             self.assertEqual(resp.status_code, 200)
@@ -859,6 +876,7 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                     'stream': True,
                     'stream_format': 'sse',
                     'speed': None,
+                    'output_path': None,
                 },
             )
             self.assertEqual(resp.status_code, 200)
@@ -878,6 +896,151 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                     },
                 },
             )
+
+    def test_openai_image_generation_provider(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            mock_provider = mock.MagicMock()
+            mock_provider.generate_image.side_effect = lambda *args, **kwargs: {
+                "data": [
+                    {
+                        "url": "https:/images.com/generated/a1b2c3d4e5f6.png",
+                        "revised_prompt": "A geometric circle in a solid red color centered on a solid blue background",
+                    },
+                    {
+                        "url": "https://images.com/generated/f6e5d4c3b2a1.png",
+                        "revised_prompt": "A geometric circle in a solid red color centered on a solid blue background",
+                    },
+                    {
+                        "b64_json": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                        "revised_prompt": "A geometric circle in a solid red color centered on a solid blue background",
+                    },
+                ],
+            }
+            payload = {
+                "model": "foomodel",
+                "prompt": "A simple geometric shape: a red circle on a blue background",
+                "size": "512x512",
+                "n": 3,
+            }
+            resp = self.client.post(
+                "/api/openai/v1/images/generations",  # Flask route (may vary)
+                json=payload,
+                auth=self.auth,
+                headers=self._headers,
+            )
+        # check provider was called
+        mock_provider.generate_image.assert_called_once()
+        self.assertEqual(
+            mock_provider.generate_image.call_args.args[0],
+            'A simple geometric shape: a red circle on a blue background',
+        )
+        self.assertEqual(
+            mock_provider.generate_image.call_args.kwargs,
+            {
+                'model': 'foo',
+                'n': 3,
+                'response_format': 'b64_json',
+                'size': "512x512",
+                'steps': 4,
+            },
+        )
+        # check valid response
+        self.assertEqual(resp.status_code, 200, f"Expected 200, got {resp.status_code}")
+        self.assertEqual(resp.headers['Content-Type'], 'application/json')
+        data = resp.get_json()
+        self.assertIsNotNone(data)
+        self.assertIn("data", data, "Expected 'data' key in resp")
+        self.assertIsInstance(data["data"], list)
+        self.assertGreater(len(data["data"]), 0, "Expected at least one image")
+        # check response
+        image = data["data"][0]
+        has_url = bool(image.get("url"))
+        has_b64 = bool(image.get("b64_json"))
+        self.assertTrue(
+            has_url or has_b64,
+            "Expected either 'url' or 'b64_json' in image resp",
+        )
+        if has_b64:
+            import base64
+
+            raw = base64.b64decode(image["b64_json"])
+            self.assertGreater(len(raw), 0, "Expected non-empty image bytes")
+
+    def test_openai_image_edit_provider(self):
+        # e2e test from rest api to provider
+        self._setup_provider_model()
+        image_file_path = Path(omegaml.__file__).parent / 'example/demo/multimodal/resources/boat.png'
+        with open(image_file_path, 'rb') as fin:
+            image_bytes = fin.read()
+        with mock.patch.dict('omegaml.backends.genai.strategy.provider.PROVIDERS') as MOCK_PROVIDERS:
+            mock_provider = mock.MagicMock()
+            mock_provider.edit_image.side_effect = lambda *args, **kwargs: {
+                "data": [
+                    {
+                        "b64_json": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                        "revised_prompt": "A geometric circle in a solid red color centered on a solid blue background",
+                    },
+                ],
+            }
+            # PROVIDERS is a list of classes => instantiated at runtime, so we return a callable
+            MOCK_PROVIDERS['openai'] = lambda *args, **kwargs: mock_provider
+            self.client.is_json = False
+            # file uploading
+            # -- 'file' key takes a value fileobj|tuple
+            #    => which calls werkzeug.EnvironBuilder.add_file('file', *tuple)
+            #    => add_file(name, file, [filename[, content_type]])
+            # -- see https://werkzeug.palletsprojects.com/en/stable/test/
+            # -- see https://werkzeug.palletsprojects.com/en/stable/datastructures/#werkzeug.datastructures
+            #        .FileMultiDict.add_file
+            resp = self.client.post(
+                '/api/openai/v1/images/edits',
+                data={
+                    'file': (image_file_path, 'image.png'),
+                    'model': 'foomodel',
+                    'prompt': 'edit this image',  # test overriding defaults
+                    'size': '512x512',
+                },
+                content_type='multipart/form-data',
+                auth=self.auth,
+                headers=self._headers,
+            )
+            mock_provider.edit_image.assert_called_once()
+            mock_provider.edit_image.assert_called_once_with(
+                'edit this image',
+                image_bytes,
+                model='foo',
+                n=1,
+                response_format='b64_json',
+                size="512x512",
+                steps=4,
+                mask=None,
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.headers['Content-Type'], 'application/json')
+            # check valid response
+            self.assertEqual(resp.status_code, 200, f"Expected 200, got {resp.status_code}")
+            data = resp.get_json()
+            self.assertIsNotNone(data)
+            self.assertIn("data", data, "Expected 'data' key in resp")
+            self.assertIsInstance(data["data"], list)
+            self.assertGreater(len(data["data"]), 0, "Expected at least one image")
+            # check response
+            image = data["data"][0]
+            has_url = bool(image.get("url"))
+            has_b64 = bool(image.get("b64_json"))
+            self.assertTrue(
+                has_url or has_b64,
+                "Expected either 'url' or 'b64_json' in image resp",
+            )
+            if has_b64:
+                import base64
+
+                raw = base64.b64decode(image["b64_json"])
+                self.assertGreater(len(raw), 0, "Expected non-empty image bytes")
 
     def _create_embedding_model(self):
         # test save and restore

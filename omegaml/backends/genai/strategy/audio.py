@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import cast
 from uuid import uuid4
 
-from omegaml.backends.genai.modality.multicontent import guess_type
+from omegaml.backends.genai.modality.multicontent import guess_type, is_base64
 from omegaml.backends.genai.providers import MultimodalProvider
 from omegaml.backends.genai.strategy.mixinbase import ConversationModelMixinBase
 from omegaml.util import tryOr
@@ -54,9 +54,9 @@ class AudioMixin(ConversationModelMixinBase):
         kwargs.update(self.strategy.get('transcribe', {}))
         self.pipeline(method='prepare', audio=audio, **kwargs)
         # see if we can read from the datastore
-        is_dataset = isinstance(audio, str) and data_store and audio in data_store
-        if is_dataset:
-            audio = data_store.get(audio)
+        maybe_dataset = isinstance(audio, str) and not is_base64(audio)
+        is_dataset = maybe_dataset and data_store and audio in data_store
+        audio = data_store.get(audio) if is_dataset else audio
         # transcribe
         self.pipeline(method='transcribe', audio=audio, **kwargs)
         provider = cast(MultimodalProvider, self.provider)
@@ -80,6 +80,7 @@ class AudioMixin(ConversationModelMixinBase):
         stream_format=None,
         dataset=None,
         data_store=None,
+        output_path=None,
         as_dict=False,
         raw: bool = False,
         **kwargs,
@@ -120,6 +121,7 @@ class AudioMixin(ConversationModelMixinBase):
             voice=voice,
             speed=speed,
             model=self.model,
+            output_path=output_path,
             stream=stream,
             stream_format=stream_format or 'sse' if stream else stream_format,
         )

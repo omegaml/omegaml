@@ -40,10 +40,7 @@ def omega_transcribe(self, modelname, Xname, rName=None, pure_python=True, strea
     result = self.get_delegate(modelname).perform(
         'transcribe',
         *self.delegate_args,
-        **{
-            **default_kwargs,
-            **self.delegate_kwargs,
-        },
+        **{**default_kwargs, **self.delegate_kwargs},
     )
     return sanitized(self.maybe_stream(result, stream=stream))
 
@@ -56,12 +53,21 @@ def omega_speech(self, modelname, Xname, rName=None, pure_python=True, stream=Fa
     result = self.get_delegate(modelname).perform(
         'speech',
         *self.delegate_args,
-        **{
-            **default_kwargs,
-            **self.delegate_kwargs,
-        },
+        **{**default_kwargs, **self.delegate_kwargs},
     )
     return sanitized(self.maybe_stream(result, stream=stream))
+
+
+@shared_task(base=OmegamlTask, bind=True)
+def omega_generate_image(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
+    result = self.get_delegate(modelname).perform('generate_image', *self.delegate_args, **self.delegate_kwargs)
+    return sanitized(result)
+
+
+@shared_task(base=OmegamlTask, bind=True)
+def omega_edit_image(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
+    result = self.get_delegate(modelname).perform('edit_image', *self.delegate_args, **self.delegate_kwargs)
+    return sanitized(result)
 
 
 @shared_task(base=OmegamlTask, bind=True)

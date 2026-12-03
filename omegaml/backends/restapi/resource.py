@@ -1,3 +1,4 @@
+import warnings
 from base64 import b64decode
 
 from omegaml import load_class
@@ -49,3 +50,23 @@ class OmegaResourceBase:
         resource = resource_cls(self._omega, **kwargs)
         meth = getattr(resource, method_name)
         return meth
+
+    def acceptable_document_format(self, name, data, mime_types=None):
+        from omegaml import _base_config
+
+        default_mime_types = getattr(_base_config, 'OMEGA_UPLOAD_MIMETYPES', None) or '*'
+        mime_types = mime_types or default_mime_types
+        try:
+            from omegaml.backends.genai.modality.multicontent import guess_type
+
+            mime = guess_type(data)
+            acceptable = mime in mime_types
+        except Exception as e:
+            warnings.warn(f'format checking is disabled, cannot load modality.multicontent.guess_type due to {e}')
+            from mimetypes import guess_type
+
+            mime, encoding = guess_type(name)
+            acceptable = mime in mime_types
+        if mime_types != '*' and not acceptable:
+            raise ValueError(f'inacceptable document format, got {mime}')
+        return data

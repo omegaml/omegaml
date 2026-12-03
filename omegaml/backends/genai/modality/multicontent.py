@@ -14,6 +14,7 @@ from omegaml.backends.genai.modality.sound import wav_to_base64
 _MIME_TO_OPENAI = {
     # ----- Images -------------------------------------------------------
     "image": ("image_url", lambda b64, mime: {"url": f"data:{mime};base64,{b64}"}),
+    "image/png": ("image_url", lambda b64, mime: {"url": f"data:{mime};base64,{b64}"}),
     "image/jpeg": ("image_url", lambda b64, mime: {"url": f"data:{mime};base64,{b64}"}),
     "image/jpg": ("image_url", lambda b64, mime: {"url": f"data:{mime};base64,{b64}"}),
     "image/gif": ("image_url", lambda b64, mime: {"url": f"data:{mime};base64,{b64}"}),
@@ -107,20 +108,29 @@ def guess_type(input_val):
     # python only mime test to avoid os-specific library dependencies
     # -- see https://en.wikipedia.org/wiki/List_of_file_signatures
     signatures = {
+        # Images
         b'\xff\xd8\xff': 'image/jpeg',
         b'\x89PNG\r\n\x1a\n': 'image/png',
         b'GIF87a': 'image/gif',
         b'GIF89a': 'image/gif',
-        b'%PDF': 'application/pdf',
-        b'PK\x03\x04': 'application/zip',  # zip, docx, xlsx, jar, etc.
-        b'\x1f\x8b': 'application/gzip',
         b'BM': 'image/bmp',
         b'II\x2a\x00': 'image/tiff',
         b'MM\x00\x2a': 'image/tiff',
+        b'\x38\x42\x50\x53': 'image/vnd.adobe.photoshop',
+        # Documents
+        b'%PDF': 'application/pdf',
+        b'PK\x03\x04': 'application/zip',  # docx, xlsx, pptx, etc.
+        b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1': 'application/msword',  # Legacy doc/xls/ppt
+        b'\x1f\x8b': 'application/gzip',
+        # Audio/Video
+        b'fLaC': 'audio/flac',
+        b'OggS': 'audio/ogg',
+        b'ID3': 'audio/mpeg',
         b'RIFF': 'audio/wav',  # followed by WAVE
-        b'ID3': 'audio/mpeg',  # MP3
-        b'\xff\xfb': 'audio/mpeg',  # MP3 (MPEG ADTS)
-        b'\xff\xfa': 'audio/mpeg',  # MP3 (MPEG ADTS)
+        b'\xff\xfb': 'audio/mpeg',
+        b'\xff\xfa': 'audio/mpeg',
+        b'\x1a\x45\xdf\xa3': 'video/x-matroska',  # MKV/WebM
+        b'FLV': 'video/x-flv',
     }
 
     # 1. Normalize input to bytes
@@ -136,6 +146,8 @@ def guess_type(input_val):
         data = input_val.encode('utf-8')[:8]
     else:
         data = b''
+
+    data = extract_base64(data, data)
 
     # 2. The Single Logic Test: Signature check
     for sig, mime in signatures.items():

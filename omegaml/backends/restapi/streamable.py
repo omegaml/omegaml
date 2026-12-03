@@ -118,7 +118,7 @@ class StreamableResourceMixin:
         def stream_result(resource_name: str, emitter, buffer, raw: bool = False):
             # process stream, one message at a time
             logger.debug("stream_result: attempting to get new events")
-            logger.debug(f"stream contents {emitter.stream.buffer()}")
+            logger.debug(f"stream contents {emitter.stream.buffer()!s:.50}")
             emitter.run(blocking=False)  # this emits new data to the Sink() buffer
             for chunk in buffer:
                 logger.debug(f"stream_result: received chunk {chunk}")

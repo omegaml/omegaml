@@ -154,6 +154,16 @@ class ModelMixin:
         Xname = self._ensure_data_is_stored(Xname)
         return omega_speech.delay(self.modelname, Xname, rName=rName, **kwargs)
 
+    def generate_image(self, Xname, rName=None, **kwargs):
+        generate_image = self.task('omegaml.tasks.omega_generate_image')
+        Xname = self._ensure_data_is_stored(Xname)
+        return generate_image.delay(self.modelname, Xname, rName=rName, **kwargs)
+
+    def edit_image(self, Xname, rName=None, **kwargs):
+        edit_image = self.task('omegaml.tasks.omega_edit_image')
+        Xname = self._ensure_data_is_stored(Xname)
+        return edit_image.delay(self.modelname, Xname, rName=rName, **kwargs)
+
     def embed(self, Xname, rName=None, **kwargs):
         """
         embed

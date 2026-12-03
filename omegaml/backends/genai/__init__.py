@@ -96,7 +96,7 @@ class ConversationModelBackendMixin:
         data = self._resolve_input_data('transcribe', Xname, **kwargs)
         data = data[0] if isinstance(data, list) else data
         # unpack task payload to match model's method signature
-        audio = data.pop('audio') if isinstance(data, dict) else data
+        audio = data.pop('audio', b'') if isinstance(data, dict) else data
         audio = b64decode(audio) if is_base64(audio) else audio
         kwargs.update(data if isinstance(data, dict) else {})
         return model.transcribe(audio, **kwargs)
@@ -107,9 +107,33 @@ class ConversationModelBackendMixin:
         data = self._resolve_input_data('speech', Xname, **kwargs)
         data = data[0] if isinstance(data, list) else data
         # unpack task payload to match model's method signature
-        text = data.pop('input') if isinstance(data, dict) else data
+        text = data.pop('input', '') if isinstance(data, dict) else data
         kwargs.update(data if isinstance(data, dict) else {})
         return model.speech(text, **kwargs)
+
+    def generate_image(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
+        model = self.get(modelname)
+        model.load()
+        data = self._resolve_input_data('generate_image', Xname, **kwargs)
+        data = data[0] if isinstance(data, list) else data
+        # unpack task payload to match model's method signature
+        prompt = data.pop('prompt', '') if isinstance(data, dict) else data
+        kwargs.update(data if isinstance(data, dict) else {})
+        return model.generate_image(prompt, **kwargs)
+
+    def edit_image(self, modelname, Xname, rName=None, pure_python=True, **kwargs):
+        model = self.get(modelname)
+        model.load()
+        data = self._resolve_input_data('generate_image', Xname, **kwargs)
+        data = data[0] if isinstance(data, list) else data
+        # unpack task payload to match model's method signature
+        image = data.pop('image', b'') if isinstance(data, dict) else data
+        mask = data.pop('mask', None) if isinstance(data, dict) else data
+        prompt = data.pop('prompt', '') if isinstance(data, dict) else data
+        image = b64decode(image) if is_base64(image) else image
+        mask = b64decode(mask or b'') if is_base64(mask) else mask
+        kwargs.update(data if isinstance(data, dict) else {})
+        return model.edit_image(prompt, image, mask=mask, **kwargs)
 
     def predict(self, *args, **kwargs):
         raise NotImplementedError('A GenAIModel does not support prediction, use complete or generate')
@@ -125,6 +149,9 @@ class GenAIBaseBackend(ConversationModelBackendMixin, VirtualObjectBackend):
     other methods.
 
     .. versionadded:: 0.17.0
+
+    .. versionchanged:: NEXT
+        enable edit_image(), generate_image(), transcribe(), speech()
     """
 
     KIND = 'genai.llm'
@@ -198,6 +225,9 @@ class GenAIModelHandler(GenAIModel, VirtualObjectHandler):
           call .load() again (i.e. do not assume caching across calls)
 
     .. versionadded:: 0.17.0
+
+    .. versionchanged:: NEXT
+        enable edit_image, generate_image, transcribe, speech
     """
 
     _omega_virtual = False
@@ -208,7 +238,8 @@ class GenAIModelHandler(GenAIModel, VirtualObjectHandler):
         'prepare',
         'chat',
         'complete',
-        'generate',
+        'generate_image',
+        'edit_image',
         'embed',
         'toolcall',
         'toolresult',
