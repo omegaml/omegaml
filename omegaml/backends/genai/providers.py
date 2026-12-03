@@ -75,6 +75,7 @@ class MultimodalProvider(Provider):
             If provided, the resulting audio bytes are written to this file.
         stream: bool, defaults to False, if True, sets the stream_format in the provider's payload
         stream_format: str, defaults to 'sse', only passed if stream is True
+        **kwargs: dict is added to request's payload
 
         Returns
         -------
@@ -128,6 +129,7 @@ class MultimodalProvider(Provider):
         response_format: Literal["json", "text", "srt", "verbose_json", "vtt"] = "json",
         temperature: float = 0.0,
         stream: bool = False,
+        **kwargs,
     ) -> str | dict | requests.Response:
         """
         Transcribe an audio file with an OpenAI‑compatible Whisper endpoint.
@@ -149,6 +151,7 @@ class MultimodalProvider(Provider):
             Sampling temperature; lower values make the output more deterministic.
         stream: bool, default False
             If True, will return a SSE stream of results
+        **kwargs: dict is added to request's payload
 
         Returns
         -------
