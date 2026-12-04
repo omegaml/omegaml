@@ -3,7 +3,7 @@ import sys
 import warnings
 from types import FunctionType
 from unittest import TestCase, mock, skipUnless
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from omegaml.backends.genai import GenAIBaseBackend, GenAIModel, GenAIModelHandler, virtual_genai
 from omegaml.backends.genai.models.conversation import ConversationModel, ConversationModelBackend
@@ -519,6 +519,175 @@ class GenAIModelTests(OmegaTestMixin, TestCase):
             },
         )
         return model
+
+    @mock.patch('omegaml.backends.genai.providers.OpenAIProvider')
+    def test_tool_use_client(self, OpenAIProvider):
+        om = self.om
+        om.models.put('openai+http://localhost/mymodel', 'mymodel')
+        model = om.models.get('mymodel')
+        # mock openai call
+        # -- Ref: https://platform.openai.com/docs/api-reference/chat/get
+        # -- the model's response to initial prompt (calling a tool)
+        openai_response_to_call_tool = dotable(
+            {
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            'tool_calls': [
+                                {
+                                    'id': "call_tool_1",
+                                    "type": "function",
+                                    "function": {"name": "location", "arguments": "{}"},
+                                }
+                            ],
+                        },
+                    }
+                ]
+            },
+        )
+        model.provider = OpenAIProvider
+        model.provider.complete.side_effect = [
+            # first, without tool use
+            openai_response_to_call_tool,
+        ]
+        # prompt to call tools
+        result = model.complete(
+            {
+                "model": "gpt-4o-mini",
+                "messages": [{"role": "user", "content": "What's the weather near me?"}],
+                "tools": [
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": "get_location",
+                            "description": "Get the user's approximate location, with their permission, for location-based answers.",
+                            "parameters": {
+                                "type": "object",
+                                "properties": {},
+                                "required": [],
+                            },
+                        },
+                    }
+                ],
+                "tool_choice": "auto",
+            },
+            raw=True,
+        )
+        # -- expect the tool calling to arrive at the model provider
+        self.assertIn('messages', model.provider.complete.call_args.kwargs)
+        self.assertIn('tools', model.provider.complete.call_args.kwargs)
+        self.assertIn('tool_choice', model.provider.complete.call_args.kwargs)
+        self.assertEqual(result['choices'][0]['finish_reason'], 'tool_calls')
+        self.assertEqual(result['choices'][0]['message']['tool_calls'][0]['function']['name'], 'location')
+
+    @mock.patch('omegaml.backends.genai.providers.OpenAIProvider')
+    def test_tool_use_client_combined_tools(self, OpenAIProvider):
+        om = self.om
+
+        # define a tool
+        def weather():
+            return 'sunny'
+
+        om.models.put(weather, 'tools/weather')
+        # check model definition includes tools
+        meta = om.models.put('openai+http://localhost/mymodel', 'mymodel', tools=['tools/weather'])
+        self.assertEqual(meta.attributes['tools'], ['tools/weather'])
+        model = om.models.get('mymodel')
+        self.assertTrue(callable(model.tools[0]))
+        self.assertEqual(model.tools[0].__name__, 'weather')
+        # mock openai call
+        # -- Ref: https://platform.openai.com/docs/api-reference/chat/get
+        # -- the model's response to initial prompt (calling a tool)
+        openai_response_to_call_tool_1 = dotable(
+            {
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            'tool_calls': [
+                                {
+                                    'id': "call_tool_1",
+                                    "type": "function",
+                                    "function": {"name": "weather", "arguments": "{}"},
+                                }
+                            ],
+                        },
+                    }
+                ]
+            },
+        )
+        openai_response_to_call_tool_2 = dotable(
+            {
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            'tool_calls': [
+                                {
+                                    'id': "call_tool_1",
+                                    "type": "function",
+                                    "function": {"name": "location", "arguments": "{}"},
+                                }
+                            ],
+                        },
+                    }
+                ]
+            },
+        )
+        model.provider = OpenAIProvider
+        model.provider.complete.side_effect = [
+            openai_response_to_call_tool_1,
+            openai_response_to_call_tool_2,
+        ]
+        # mock the weather tool so we can track calls
+        weather_tool = MagicMock(wraps=model.tools[0], name='weather')
+        weather_tool.__name__ = 'weather'
+        model.tools[0] = weather_tool
+        # prompt to call tools
+        result = model.complete(
+            {
+                "model": "gpt-4o-mini",
+                "messages": [{"role": "user", "content": "What's the weather near me?"}],
+                "tools": [
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": "get_location",
+                            "description": "Get the user's approximate location, with their permission, for location-based answers.",
+                            "parameters": {
+                                "type": "object",
+                                "properties": {},
+                                "required": [],
+                            },
+                        },
+                    }
+                ],
+                "tool_choice": "auto",
+            },
+            raw=True,
+        )
+        # -- expect the tool calling to arrive at the model provider
+        # -- both the weather and the location tool are seen by the provider
+        self.assertIn('messages', model.provider.complete.call_args.kwargs)
+        self.assertIn('tools', model.provider.complete.call_args.kwargs)
+        self.assertEqual(len(model.provider.complete.call_args.kwargs['tools']), 2)
+        # -- provider is called twice, 1) for initial prompt, 2) with tool results (weather)
+        # -- the first provider call returns the 'weather' tool call => processed without client exposure
+        # -- the second provider call returns the 'location' tool call => sent back to client
+        self.assertEqual(model.provider.complete.call_count, 2)
+        self.assertIn('tool_choice', model.provider.complete.call_args.kwargs)
+        # -- the weather tool is a server side tool, it's results are not visible to the client
+        weather_tool.assert_called_once()
+        # note this swallows the weather function's results
+        self.assertEqual(result['choices'][0]['finish_reason'], 'tool_calls')
+        self.assertEqual(result['choices'][0]['message']['tool_calls'][0]['function']['name'], 'location')
 
     @mock.patch('omegaml.backends.genai.providers.OpenAIProvider')
     def test_documents_use(self, OpenAIProvider):

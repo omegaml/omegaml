@@ -66,6 +66,7 @@ class CompletionsMixin(ConversationModelMixinBase):
         """
         self.trace(trace) if locals().get('trace') else None
 
+        messages = messages if messages is not None else []
         agentic = agentic or self.strategy.get('agentic', False)
         if agentic:
             conversation_id = conversation_id or uuid4().hex
@@ -108,16 +109,30 @@ class CompletionsMixin(ConversationModelMixinBase):
             # return response(s)
             # -- parse, then check if parsed is a valid object (avoid passing on a generator)
             parsed_gen = (response_parser(response) for response in responses)
-            response_gen = (parsed for parsed in parsed_gen if isinstance(parsed, (list, dict, tuple)))
+            response_gen = (
+                parsed
+                for parsed in parsed_gen
+                if print(parsed, type(parsed)) or isinstance(parsed, (list, dict, tuple))
+            )
             return response_gen
 
-        def maybe_handle_tool_calls(response):
+        def maybe_handle_tool_calls(response, messages):
             # handle tool calls, if any
             tool_calls = self._has_tool_calls(response)
             should_call_tools = (agentic or use_tools) and self.tools
             if response and tool_calls and should_call_tools:
                 intermediate_results, tool_prompts = self._handle_toolcalls(response, tool_calls, conversation_id)
-                return tool_prompts, intermediate_results
+                # echo tool call back to model
+                # -- some models need this, get confused if it is not there
+                # -- some providers outright deny a tool result if there is no previous tool call in messages
+                if tool_prompts and messages and messages[-1].get('tool_calls') is None:
+                    messages.append({
+                        'role': 'assistant',
+                        'content': None,
+                        'tool_calls': tool_calls,
+                    })
+                    return tool_prompts, intermediate_results
+            return None
 
         def generate_response_loop(prompt, messages, use_tools):
             turn_count = 0
@@ -129,7 +144,7 @@ class CompletionsMixin(ConversationModelMixinBase):
             # -- this simplifies processing of tool calls (no global variables required), and is easy to extend
             prompt_events = []
             prompt_events.append((prompt, messages, {}))
-            while (turn_count is None or turn_count < max_turns) and prompt_events:
+            while (turn_count < max_turns) and prompt_events:
                 turn_count += 1
                 turn_prompt, messages, intermediate_results = prompt_events.pop(0)
                 try:
@@ -140,17 +155,21 @@ class CompletionsMixin(ConversationModelMixinBase):
                             intermediate_results = None
                         # -- check for tool calls across (finish_reason == 'tool_calls)
                         # -- use_tools=True triggers tool choices, actual decision to run below
-                        if tool_results := maybe_handle_tool_calls(response):
+                        if tool_results := maybe_handle_tool_calls(response, messages):
                             tool_prompts, intermediate_results = tool_results
                             prompt_events.append((tool_prompts, messages, intermediate_results))
                             break  # for loop
                         # no tool calls, or all tool calls completed, yield response
                         yield response
                 except Exception as e:
-                    logger.warning(f'could not process response due to {e} in {conversation_id=}', exc_info=True)
+                    logger.exception(f'could not process response due to {e} in {conversation_id=}')
                     response = {"error": {"message": f"could not process response in {conversation_id=}"}}
-                    yield response
                     prompt_events = []  # clear all pending events to end the response loop
+                    yield response
+
+            if turn_count >= max_turns:
+                response = {"error": {"message": "maximum completion turns exceeded"}}
+                yield response
 
         response_gen = generate_response_loop(prompt, messages, use_tools)
         return response_gen if stream else [response for response in response_gen][-1]
@@ -159,13 +178,9 @@ class CompletionsMixin(ConversationModelMixinBase):
         self, prompt, messages=None, conversation_id=None, data=None, stream=False, use_tools=False, raw=False, **kwargs
     ):
         conversation_id = conversation_id or uuid4().hex
-        messages = messages or []
+        messages = messages if messages is not None else []
         kwargs.update(self.strategy.get('complete', {}))
         kwargs.update(stream=stream)
-        # prepare tools
-        # -- tools are passed to the model whenever available
-        if self.tools:
-            kwargs.update(tools=self.tools_specs(self.tools), tool_choice=self.strategy.get('tool_choice', 'auto'))
         # prepare template
         _template = self._prepare_template(self.template, data=data)
         template = (
@@ -202,17 +217,18 @@ class CompletionsMixin(ConversationModelMixinBase):
             else:
                 raise ValueError('unknown input format, expected messages in prompt, got {prompt.keys()}')
             # extract tools provided by client
-            # -- model-specified tools override client tools
-            kwargs.setdefault('tools', prompt.pop('tools', None))
-            kwargs.setdefault('tool_choice', prompt.pop('tool_choice', None))
-        elif isinstance(prompt, list):
+            # -- model-specified tools extend client tools
+            # -- if we have own tools, tool choice is set by strategy
+            self.client_tools = prompt.pop('tools', [])
+        elif isinstance(prompt, list) and len(prompt) > 0:
             # support structured input, as messages
             # -- see OpenAI /chat/completions endpoint, "messages" parameter
             #    https://platform.openai.com/docs/api-reference/chat
             # -- assume prompt is a fully formed provider-compatible message,e.g. from a chat client
             messages.insert(0, self._system_message(self.prompt, conversation_id=conversation_id))
             # augment last message only
-            messages += prompt[:-1] if len(prompt) > 1 else []
+            if len(prompt) > 1:
+                messages += prompt[:-1]
             messages += [self._augment_message(prompt[-1], documents=self.documents, template=template)]
             prompt_message = messages[-1]
         else:
@@ -222,6 +238,14 @@ class CompletionsMixin(ConversationModelMixinBase):
             messages[-1] = self._augment_message(messages[-1], documents=self.documents, template=template)
             prompt_message = messages[-1]
 
+        # prepare tools
+        # -- tools are passed to the model whenever available
+        if self.tools or self.client_tools:
+            kwargs.update(
+                tools=self.tools_specs(self.tools) + self.client_tools,
+                tool_choice=self.strategy.get('tool_choice', 'auto'),
+                parallel_tool_calls=self.strategy.get('parallel_tool_calls', False),
+            )
         # prepare messages
         _default_messages = messages
         messages = (
@@ -329,7 +353,7 @@ class CompletionsMixin(ConversationModelMixinBase):
                 raw_message = self._get_response_message(response)
                 response_message = {
                     "role": raw_message.get('role'),
-                    'reasoning': raw_message.get('reasoning'),
+                    'reasoning': raw_message.get('reasoning') or raw_message.get('reasoning_content'),
                     "content": raw_message.get('content'),
                     "conversation_id": conversation_id,
                     "tool_calls": raw_message.get('tool_calls'),
@@ -385,13 +409,17 @@ class CompletionsMixin(ConversationModelMixinBase):
                 if c['choices']
             )
             reasoning = ''.join(
-                c['choices'][0]['delta'].get('reasoning') or ''  # fmt:asis
+                c['choices'][0]['delta'].get('reasoning') or c['choices'][0]['delta'].get('reasoning_content') or ''
                 for c in chunks
                 if c['choices']
             )
             if chunk['choices']:
                 content += str(chunk['choices'][0]['delta'].get('content') or '')
-                reasoning += str(chunk['choices'][0]['delta'].get('reasoning') or '')
+                reasoning += str(
+                    chunk['choices'][0]['delta'].get('reasoning')
+                    or chunk['choices'][0]['delta'].get('reasoning_content')
+                    or ''
+                )
                 response_message = {
                     "role": chunk['choices'][0]['delta'].get('role'),
                     "delta": chunk['choices'][0]['delta'].get('content'),

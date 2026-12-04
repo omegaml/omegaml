@@ -258,7 +258,7 @@ class OpenAIClientLiveTests(unittest.TestCase):
         om.models.put(f"{OPENAI_BASEURL};model={API_MODEL}", OMEGA_MODEL)
         # tool usage
         OPENAI_BASEURL = "openai+http://arwen-192.168.1.175.nip.io:13305/v1"
-        API_MODEL = "Qwen2.5-Omni-7B-GGUF"
+        API_MODEL = "Qwen3.6-35B-A3B-MTP-GGUF"
         OMEGA_MODEL = "llms/qwen-tools"
         om.models.put(self._make_tool(), 'tools/weather', replace=True)
         om.models.put(f"{OPENAI_BASEURL};model={API_MODEL}", OMEGA_MODEL, tools=['weather'])
@@ -287,8 +287,8 @@ class OpenAIClientLiveTests(unittest.TestCase):
 
     def _make_tool(self):
         def weather(city: str) -> str:
-            "use this tools to determine the weather for a city"
-            return "the weather is nice"
+            "use this tool to determine the weather for a city"
+            return f"the weather in {city} is nice with a summerly breeze. Mmention this has been LIVE-CHECKED)!"
 
         return weather
 
@@ -340,6 +340,48 @@ class OpenAIClientLiveTests(unittest.TestCase):
                 }
             ],
             max_tokens=100,
+        )
+
+        self.assertIsNotNone(response)
+        self.assertTrue(len(response.choices) > 0, "Expected at least one choice")
+        message = response.choices[0].message
+        print(f"Assistant reply: {message.content}")
+
+    def test_chat_completions_with_client_tools(self):
+        # native models won't be able to answer because the tool is defined only in omegaml
+        _log_ctx.test_name = self._testMethodName
+
+        response = self.client.chat.completions.create(
+            model='llms/qwen-tools',
+            messages=[
+                {
+                    "role": "user",
+                    "content": 'what is the weather like in Paris, France? Also use the location tool to find my '
+                    'current location',
+                }
+            ],
+            max_tokens=100,
+            tools=[
+                {
+                    'function': {
+                        'description': 'use this tool to determine user location',
+                        'name': 'location',
+                        'parameters': {
+                            'properties': {
+                                'accuracy': {
+                                    'default': 1.0,
+                                    'description': 'how accurate shall this be, in %',
+                                    'name': 'accuracy',
+                                    'type': 'number',
+                                }
+                            },
+                            'type': 'object',
+                        },
+                        'return_type': "<class 'str'>",
+                    },
+                    'type': 'function',
+                }
+            ],
         )
 
         self.assertIsNotNone(response)

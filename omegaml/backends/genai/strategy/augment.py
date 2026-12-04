@@ -66,6 +66,8 @@ class AugmentationMixin(ConversationModelMixinBase):
         # -- ensure 'content' is a list of dicts for easy augmentation of text parts
         # -- e.g. [{"type": "text", "text": content}]
         content = message.get('content', '')
+        if content is None:
+            return message
         if isinstance(content, str):
             content = message['content'] = [{"type": "text", "text": content}]
             message[STRING_ONLY_MARKER] = True

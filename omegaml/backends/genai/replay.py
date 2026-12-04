@@ -8,7 +8,7 @@ from omegaml.backends.genai.tools import response_for_toolcalls
 
 class ConversationReplay:
     def __init__(self, messages=None, sessionid=None, target=None):
-        self.messages = messages or []
+        self.messages = messages if messages is not None else []
         self.sessionid = str(sessionid or uuid4().hex)
         self.target = target
         # assume messages are in (role=user, role=assistant) sequence

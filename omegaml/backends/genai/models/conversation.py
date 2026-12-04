@@ -486,6 +486,7 @@ class ConversationModel(
         self.pipeline_fn = pipeline or (lambda *args, **kwargs: None)
         self.trace_fn = trace
         self.tools = ensure_list(tools or [])
+        self.client_tools = []
         self.guardrails = ensure_list(guardrails or [])
         self.documents = documents
         self.strategy = {

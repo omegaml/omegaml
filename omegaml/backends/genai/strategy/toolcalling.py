@@ -46,7 +46,7 @@ class ToolCallingMixin(ConversationModelMixinBase):
         function_dict = {
             "type": "function",
             "function": {
-                "name": func.__name__,
+                "name": getattr(func, '__name__', 'a_function'),  # test/mock supporth
                 "description": inspect.getdoc(func) or 'A function to return a response',
                 "parameters": {"type": "object", "properties": {k: v for k, v in params.items()}},
                 "return_type": return_type,
@@ -114,7 +114,7 @@ class ToolCallingMixin(ConversationModelMixinBase):
                         'result': str(tool_result),
                     },
                 )
-            elif self.strategy('tool_validation') == 'strict':
+            elif self.strategy.get('tool_validation') == 'strict':
                 # invalid tool call
                 tool_result = 'tool call was invalid'
                 tool_response = {"role": "tool", "tool_call_id": tool_id, "content": str(tool_result)}
@@ -132,3 +132,6 @@ class ToolCallingMixin(ConversationModelMixinBase):
                 )
         results = {'tool_calls': tool_calls, 'tool_prompts': tool_prompts, 'tool_results': tool_results}
         return results, tool_prompts
+
+    def _get_tools(self, messages):
+        return messages[-1].get('tools') if messages else None

@@ -44,7 +44,7 @@ class ChatMixin(ConversationModelMixinBase):
         assert self.tracking, "chat requires a tracking instance, use with om.runtime.experiment(): ... "
         conversation_id = conversation_id or uuid4().hex
         # if the client sends in messages, don't recall past conversations (they are already in messages)
-        messages = messages or self.conversation(conversation_id, raw=True)
+        messages = messages if messages is not None else self.conversation(conversation_id, raw=True)
         system_message_missing = not any(m.get('role') in ('system', 'developer') for m in messages)
         empty = lambda d: d.empty if isinstance(d, pd.DataFrame) else not d
         if empty(messages) or system_message_missing:
