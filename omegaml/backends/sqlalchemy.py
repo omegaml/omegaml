@@ -518,7 +518,7 @@ class SQLAlchemyBackend(BaseDataBackend):
             connection_str = connection_str.format(**enc_secrets)
             cache_key = sha256(f'{name}:{connection_str}'.encode()).hexdigest()
             engine = self.__CNX_CACHE.get(cache_key) or sqa.create_engine(
-                connection_str, **get_engine_kwargs(connection_str)
+                connection_str, **get_engine_kwargs(connection_str, engine_kwargs)
             )
             connection = engine.connect()
         except KeyError:
@@ -690,11 +690,11 @@ def _is_valid_url(url):
     return valid
 
 
-def get_engine_kwargs(connection_str):
+def get_engine_kwargs(connection_str, engine_kwargs=None):
     # use_setinputsizes is only accepted by the mssql+pyodbc dialect, other dialects raise TypeError
     import sqlalchemy
 
-    kwargs = dict(ENGINE_KWARGS)
+    kwargs = dict(engine_kwargs or ENGINE_KWARGS)
     url = sqlalchemy.engine.url.make_url(connection_str)
     if url.get_backend_name() != 'mssql' or url.get_driver_name() != 'pyodbc':
         kwargs.pop('use_setinputsizes', None)
