@@ -116,7 +116,7 @@ class ToolCallingMixin(ConversationModelMixinBase):
                 )
             elif self.strategy.get('tool_validation') == 'strict':
                 # invalid tool call
-                tool_result = 'tool call was invalid'
+                tool_result = f'tool call to {tool_name} was invalid due to the tool does not exist'
                 tool_response = {"role": "tool", "tool_call_id": tool_id, "content": str(tool_result)}
                 tool_results.append(tool_result)
                 tool_prompts.append(tool_response)

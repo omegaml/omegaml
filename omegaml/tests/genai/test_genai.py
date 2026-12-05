@@ -584,6 +584,85 @@ class GenAIModelTests(OmegaTestMixin, TestCase):
         self.assertEqual(result['choices'][0]['message']['tool_calls'][0]['function']['name'], 'location')
 
     @mock.patch('omegaml.backends.genai.providers.OpenAIProvider')
+    def test_tool_use_client_strict(self, OpenAIProvider):
+        om = self.om
+
+        def weather():
+            return "sunny"
+
+        om.models.put(weather, 'tools/weather')
+
+        om.models.put(
+            'openai+http://localhost/mymodel',
+            'mymodel',
+            tools=['weather'],
+            strategy={'tool_validation': 'strict'},
+        )
+        model = om.models.get('mymodel')
+        # mock openai call
+        # -- Ref: https://platform.openai.com/docs/api-reference/chat/get
+        # -- the model's response to initial prompt (calling a tool)
+        openai_response_to_call_tool = dotable(
+            {
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            'tool_calls': [
+                                {
+                                    'id': "call_tool_1",
+                                    "type": "function",
+                                    "function": {"name": "location", "arguments": "{}"},
+                                }
+                            ],
+                        },
+                    }
+                ]
+            },
+        )
+        model.provider = OpenAIProvider
+        model.provider.complete.side_effect = [
+            # first, without tool use
+            openai_response_to_call_tool,
+        ]
+        # prompt to call tools
+        result = model.complete(
+            {
+                "model": "gpt-4o-mini",
+                "messages": [{"role": "user", "content": "What's the weather near me?"}],
+                "tools": [
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": "get_location",
+                            "description": "Get the user's approximate location, with their permission, for location-based answers.",
+                            "parameters": {
+                                "type": "object",
+                                "properties": {},
+                                "required": [],
+                            },
+                        },
+                    }
+                ],
+                "tool_choice": "auto",
+            },
+            raw=True,
+        )
+        # -- expect the tool calling to arrive at the model provider
+        self.assertIn('messages', model.provider.complete.call_args.kwargs)
+        self.assertIn('tools', model.provider.complete.call_args.kwargs)
+        self.assertIn('tool_choice', model.provider.complete.call_args.kwargs)
+        self.assertEqual(model.provider.complete.call_args.kwargs['messages'][-1]['role'], 'tool')
+        self.assertEqual(
+            model.provider.complete.call_args.kwargs['messages'][-1]['content'],
+            'tool call to location was invalid due to the tool does not exist',
+        )
+        # -- expect an error
+        self.assertIn('error', result)
+
+    @mock.patch('omegaml.backends.genai.providers.OpenAIProvider')
     def test_tool_use_client_combined_tools(self, OpenAIProvider):
         om = self.om
 

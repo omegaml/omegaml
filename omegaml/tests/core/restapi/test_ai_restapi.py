@@ -679,8 +679,6 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                     ],
                     'model': 'foo',
                     'stream': False,
-                    'tool_choice': None,
-                    'tools': None,
                 },
             )
             self.assertEqual(resp.status_code, 200)
@@ -765,8 +763,6 @@ class GenAITestCase(OmegaTestMixin, unittest.TestCase):
                     ],
                     'model': 'foo',
                     'stream': False,
-                    'tool_choice': None,
-                    'tools': None,
                 },
             )
             self.assertEqual(resp.status_code, 200)
