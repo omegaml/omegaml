@@ -19,8 +19,8 @@ class AIPromptsView(AIRepositoryView):
         using the new omegaml.genai.assistant.Assistant.
     """
 
-    item_filter = 'assistants/*'
-    item_prefix = 'assistants/'
+    item_filter = 'prompts/*'
+    item_prefix = 'prompts/'
     item_class = Assistant
 
     def detail_data(self, name, data=None, meta=None):
@@ -162,5 +162,5 @@ class AIPromptsView(AIRepositoryView):
 
 
 def create_view(bp):
-    view = AIPromptsView('assistants', store='models')
+    view = AIPromptsView('prompts', store='models')
     view.create_routes(bp)
