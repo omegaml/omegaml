@@ -99,7 +99,10 @@ class ToolCallingMixin(ConversationModelMixinBase):
                         real_kwargs = tool_args
                     tool_result = tool_func(*real_args, **real_kwargs)
                 except Exception as e:
-                    tool_result = str(e)
+                    tool_result = {
+                        'ok': False,
+                        'error': str(e),
+                    }
                 tool_result = json.dumps(tool_result) if isinstance(tool_result, dict) else str(tool_result)
                 tool_response = {"role": "tool", "tool_call_id": tool_id, "content": str(tool_result)}
                 tool_results.append(tool_result)
@@ -116,7 +119,10 @@ class ToolCallingMixin(ConversationModelMixinBase):
                 )
             elif self.strategy.get('tool_validation') == 'strict':
                 # invalid tool call
-                tool_result = f'tool call to {tool_name} was invalid due to the tool does not exist'
+                tool_result = json.dumps({
+                    'ok': False,
+                    'error': f'tool call to {tool_name} was invalid because the tool is not available',
+                })
                 tool_response = {"role": "tool", "tool_call_id": tool_id, "content": str(tool_result)}
                 tool_results.append(tool_result)
                 tool_prompts.append(tool_response)

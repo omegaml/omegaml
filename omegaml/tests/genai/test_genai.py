@@ -655,9 +655,8 @@ class GenAIModelTests(OmegaTestMixin, TestCase):
         self.assertIn('tools', model.provider.complete.call_args.kwargs)
         self.assertIn('tool_choice', model.provider.complete.call_args.kwargs)
         self.assertEqual(model.provider.complete.call_args.kwargs['messages'][-1]['role'], 'tool')
-        self.assertEqual(
-            model.provider.complete.call_args.kwargs['messages'][-1]['content'],
-            'tool call to location was invalid due to the tool does not exist',
+        self.assertIn(
+            'tool call to location was invalid', model.provider.complete.call_args.kwargs['messages'][-1]['content']
         )
         # -- expect an error
         self.assertIn('error', result)

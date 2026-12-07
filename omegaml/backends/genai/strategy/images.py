@@ -1,6 +1,7 @@
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Literal, cast
+from uuid import uuid4
 
 from omegaml.backends.genai.modality.multicontent import extract_base64, is_base64
 from omegaml.backends.genai.providers import MultimodalProvider
@@ -60,13 +61,24 @@ class ImagesMixin(ConversationModelMixinBase):
             if v := locals().get(k):
                 kwargs.update(**{k: v})
         kwargs.update(self.strategy.get('generate_image', {}))
+        messages = [{'role': 'user', 'prompt': prompt}]
+        conversation_id = uuid4().hex
         self.pipeline(method='prepare', prompt=prompt, **kwargs)
+        self.eval_guardrails(messages, 'input', conversation_id=conversation_id)
         self.pipeline(method='generate_image', prompt=prompt, **kwargs)
         provider = cast(MultimodalProvider, self.provider)
-        resp = provider.generate_image(prompt, **kwargs)
+        resp = self.pipeline(method='generate_image', prompt=prompt, **kwargs) or provider.generate_image(
+            prompt, **kwargs
+        )
+        self._track_usage(resp, conversation_id)
         self.pipeline(method='process', image_response=resp, **kwargs)
+        self._log_events('generate_image', conversation_id, resp)
+        self.eval_guardrails(messages + [resp], 'response', conversation_id=conversation_id)
         if not raw or dataset is not None:
             images = self._process_images(resp, dataset=dataset, data_store=data_store, output_path=output_path)
+            self.eval_guardrails(messages + [images], 'output', conversation_id=conversation_id)
+        self._log_events('generate_image', conversation_id, resp)
+        self._track_usage(resp, conversation_id)
         return resp if raw else images
 
     def edit_image(
@@ -124,6 +136,9 @@ class ImagesMixin(ConversationModelMixinBase):
             if v := locals().get(k):
                 kwargs.update(**{k: v})
         kwargs.update(self.strategy.get('edit_image', {}))
+        messages = [{'role': 'user', 'prompt': prompt, 'image': image}]
+        conversation_id = uuid4().hex
+        self.eval_guardrails(messages, 'input', conversation_id=conversation_id)
         self.pipeline(method='prepare', image=image, prompt=prompt, **kwargs)
         # see if we can read from the datastore
         maybe_dataset = isinstance(image, str) and not is_base64(image)
@@ -136,10 +151,17 @@ class ImagesMixin(ConversationModelMixinBase):
         # process
         self.pipeline(method='edit_image', image=image, prompt=prompt, **kwargs)
         provider = cast(MultimodalProvider, self.provider)
-        resp = provider.edit_image(prompt, image, mask=mask, **kwargs)
+        resp = (
+            self.pipeline(method='edit_image', prompt=prompt, image=image, mask=mask, **kwargs),
+            provider.edit_image(prompt, image, mask=mask, **kwargs),
+        )
         self.pipeline(method='process', image_response=resp, **kwargs)
+        self.eval_guardrails(messages + [resp], 'response', conversation_id=conversation_id)
         if not raw or dataset is not None:
             images = self._process_images(resp, dataset=dataset, data_store=data_store, output_path=output_path)
+            self.eval_guardrails(messages + [images], 'output', conversation_id=conversation_id)
+        self._log_events('edit_image', conversation_id, resp)
+        self._track_usage(resp, conversation_id)
         return resp if raw else images
 
     def _process_images(self, resp, dataset, data_store, output_path):

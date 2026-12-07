@@ -38,7 +38,6 @@ class TracingMixin(ConversationModelMixinBase):
         Returns:
             pd.DataFrame or list[dict]: the conversation messages, either as a DataFrame or a list of dicts
         """
-        assert self.data_store, "this model does not track conversations, specify .get(...., data_store=om.datasets)"
         assert self.tracking, "this model does not track conversations, use with om.runtime.experiment(): ... "
         filter.setdefault('run', '*')
         filter.setdefault('key', conversation_id)

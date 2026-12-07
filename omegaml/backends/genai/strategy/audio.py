@@ -1,3 +1,4 @@
+import inspect
 from pathlib import Path
 from typing import cast
 from uuid import uuid4
@@ -46,6 +47,8 @@ class AudioMixin(ConversationModelMixinBase):
         """
         response_format = response_format or 'json'
         data_store = data_store or self.data_store
+        conversation_id = uuid4().hex
+        messages = [{'role': 'user', 'content': audio}]
         kwargs.update(
             language=language,
             response_format=response_format,
@@ -60,13 +63,16 @@ class AudioMixin(ConversationModelMixinBase):
         # transcribe
         self.pipeline(method='transcribe', audio=audio, **kwargs)
         provider = cast(MultimodalProvider, self.provider)
-        resp = provider.transcribe(audio, **kwargs)
+        resp = self.pipeline(method='transcribe', audio=audio, **kwargs) or provider.transcribe(audio, **kwargs)
         self.pipeline(method='process', audio_response=resp, **kwargs)
+        self.eval_guardrails(messages + [resp], 'response', conversation_id=conversation_id)
         if (not stream and not raw) or as_dict:
             resp = {
                 'format': response_format,
                 **(resp if isinstance(resp, dict) else {'response': resp}),
             }
+        self.eval_guardrails(messages + [resp], 'output', conversation_id=conversation_id)
+        self._log_events('transcribe', conversation_id, resp) if not inspect.isgenerator(resp) else None
         return resp
 
     def speech(
@@ -109,8 +115,11 @@ class AudioMixin(ConversationModelMixinBase):
             pipeline('prepare') and pipeline('speech') are called in sequence, previously only 'prepare'
         """
         response_format = response_format or 'wav'
-        provider = cast(MultimodalProvider, self.provider)
+        conversation_id = uuid4().hex
+        messages = [{'role': 'user', 'content': text}]
         self.pipeline(method='prepare', text=text, **kwargs)
+        self.eval_guardrails(messages, 'input', conversation_id=conversation_id)
+        provider = cast(MultimodalProvider, self.provider)
         if dataset is not None:
             data_store = data_store or self.data_store
             assert data_store is not None, f"need a datastore to save audio file to {dataset}"
@@ -128,8 +137,8 @@ class AudioMixin(ConversationModelMixinBase):
         kwargs.update(
             self.strategy.get('speech', {}),
         )
-        self.pipeline(method='speech', text=text, **kwargs)
-        resp = provider.speech(
+        self.pipeline(method='input', text=text, **kwargs)
+        resp = self.pipeline(method='speech', text=text, **kwargs) or provider.speech(
             text,
             **kwargs,
         )
@@ -142,4 +151,7 @@ class AudioMixin(ConversationModelMixinBase):
                 'format': tryOr(lambda: guess_type(resp), response_format),
                 **(resp if isinstance(resp, dict) else {'response': resp}),
             }
+            self.eval_guardrails(messages + [resp], 'output', conversation_id=conversation_id)
+        self._log_events('speech', conversation_id, resp)
+        self._log_events('transcribe', conversation_id, resp) if not inspect.isgenerator(resp) else None
         return resp

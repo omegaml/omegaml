@@ -505,6 +505,8 @@ class ConversationModel(
             'tool_validation': 'client',
             # max turns in core loop, limits maximum number of tool cal, set to None for no limits
             'max_turns': 10,
+            # use 'conversation_id' provided by client, else create own conversation id for tracked model use
+            'use_client_conversation_id': False,
             # override by user provided
             **(strategy or {}),
         }

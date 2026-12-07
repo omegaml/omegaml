@@ -40,7 +40,6 @@ class ChatMixin(ConversationModelMixinBase):
     def _do_chat(
         self, prompt, messages=None, conversation_id=None, data=None, use_tools=False, raw=False, stream=False, **kwargs
     ):
-        assert self.data_store, "chat requires a data_store, specify data_store=om.datasets"
         assert self.tracking, "chat requires a tracking instance, use with om.runtime.experiment(): ... "
         conversation_id = conversation_id or uuid4().hex
         # if the client sends in messages, don't recall past conversations (they are already in messages)

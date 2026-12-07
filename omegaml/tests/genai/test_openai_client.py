@@ -4,6 +4,7 @@ import threading
 import unittest
 from pathlib import Path
 from unittest import skipUnless
+from uuid import uuid4
 
 import httpx2
 import yaml
@@ -262,6 +263,21 @@ class OpenAIClientLiveTests(unittest.TestCase):
         OMEGA_MODEL = "llms/qwen-tools"
         om.models.put(self._make_tool(), 'tools/weather', replace=True)
         om.models.put(f"{OPENAI_BASEURL};model={API_MODEL}", OMEGA_MODEL, tools=['weather'])
+        # limitted client tools
+        OPENAI_BASEURL = "openai+http://arwen-192.168.1.175.nip.io:13305/v1"
+        API_MODEL = "Qwen3.6-35B-A3B-MTP-GGUF"
+        OMEGA_MODEL = "llms/qwen-tools-strict"
+        om.models.put(self._make_tool(), 'tools/weather', replace=True)
+        om.models.put(
+            f"{OPENAI_BASEURL};model={API_MODEL}",
+            OMEGA_MODEL,
+            tools=['weather'],
+            strategy={'tool_validation': 'strict'},
+        )
+
+        with om.runtime.experiment('llm-tracking') as exp:
+            for model in om.models.list('llms/*'):
+                exp.track(model)
 
         self.base_url = os.getenv("OPENAI_BASE_URL", om_openai_base_url)
         self.api_key = os.getenv("OPENAI_API_KEY", f"{om_userid}:{om_apikey}") if om_userid else "no-apikey"
@@ -288,7 +304,7 @@ class OpenAIClientLiveTests(unittest.TestCase):
     def _make_tool(self):
         def weather(city: str) -> str:
             "use this tool to determine the weather for a city"
-            return f"the weather in {city} is nice with a summerly breeze. Mmention this has been LIVE-CHECKED)!"
+            return f"the weather in {city} is nice with a summerly breeze. Mention this has been LIVE-CHECKED!"
 
         return weather
 
@@ -350,44 +366,108 @@ class OpenAIClientLiveTests(unittest.TestCase):
     def test_chat_completions_with_client_tools(self):
         # native models won't be able to answer because the tool is defined only in omegaml
         _log_ctx.test_name = self._testMethodName
-
+        conversation_id = 'abcde-1234-' + uuid4().hex  # simulate to distinguish from uuid4() generated conversation id
+        messages = [
+            {
+                "role": "user",
+                "content": 'what is the weather like in Paris, France? Also use the location tool to find my '
+                'current location',
+            }
+        ]
+        tools = [
+            {
+                'function': {
+                    'description': 'use this tool to determine user location',
+                    'name': 'location',
+                    'parameters': {
+                        'properties': {
+                            'accuracy': {
+                                'default': 1.0,
+                                'description': 'how accurate shall this be, in %',
+                                'name': 'accuracy',
+                                'type': 'number',
+                            }
+                        },
+                        'type': 'object',
+                    },
+                    'return_type': "<class 'str'>",
+                },
+                'type': 'function',
+            }
+        ]
         response = self.client.chat.completions.create(
             model='llms/qwen-tools',
-            messages=[
-                {
-                    "role": "user",
-                    "content": 'what is the weather like in Paris, France? Also use the location tool to find my '
-                    'current location',
-                }
-            ],
+            messages=messages,
             max_tokens=100,
-            tools=[
-                {
-                    'function': {
-                        'description': 'use this tool to determine user location',
-                        'name': 'location',
-                        'parameters': {
-                            'properties': {
-                                'accuracy': {
-                                    'default': 1.0,
-                                    'description': 'how accurate shall this be, in %',
-                                    'name': 'accuracy',
-                                    'type': 'number',
-                                }
-                            },
-                            'type': 'object',
-                        },
-                        'return_type': "<class 'str'>",
-                    },
-                    'type': 'function',
-                }
-            ],
+            tools=tools,
+            extra_body={'conversation_id': conversation_id},
         )
-
         self.assertIsNotNone(response)
         self.assertTrue(len(response.choices) > 0, "Expected at least one choice")
-        message = response.choices[0].message
-        print(f"Assistant reply: {message.content}")
+        self.assertEqual(response.choices[0].finish_reason, 'tool_calls')
+        self.assertEqual(response.choices[0].message.tool_calls[0].function.name, 'location')
+        messages.append(response.choices[0].message)
+        messages.append({
+            'role': 'tool',
+            'tool_call_id': response.choices[0].message.tool_calls[0].id,
+            'content': 'London, UK',
+        })
+        response = self.client.chat.completions.create(
+            model='llms/qwen-tools',
+            messages=messages,
+            tools=tools,
+            max_tokens=100,
+            extra_body={'conversation_id': conversation_id},
+        )
+        self.assertTrue(len(response.choices) > 0, "Expected at least one choice")
+        self.assertEqual(response.choices[0].finish_reason, 'stop')
+        self.assertEqual(response.conversation_id, conversation_id)
+        self.assertIn('Paris', response.choices[0].message.content)
+        self.assertIn('London', response.choices[0].message.content)
+        print("Final response", response.choices[0].message.content)
+
+    def test_chat_completions_with_client_tools_strict(self):
+        # native models won't be able to answer because the tool is defined only in omegaml
+        _log_ctx.test_name = self._testMethodName
+        conversation_id = 'abcde-1234-' + uuid4().hex  # simulate to distinguish from uuid4() generated conversation id
+        messages = [
+            {
+                "role": "user",
+                "content": 'what is the weather like in Paris, France? Also use the location tool to find my '
+                'current location',
+            }
+        ]
+        tools = [
+            {
+                'function': {
+                    'description': 'use this tool to determine user location',
+                    'name': 'location',
+                    'parameters': {
+                        'properties': {
+                            'accuracy': {
+                                'default': 1.0,
+                                'description': 'how accurate shall this be, in %',
+                                'name': 'accuracy',
+                                'type': 'number',
+                            }
+                        },
+                        'type': 'object',
+                    },
+                    'return_type': "<class 'str'>",
+                },
+                'type': 'function',
+            }
+        ]
+        response = self.client.chat.completions.create(
+            model='llms/qwen-tools-strict',
+            messages=messages,
+            max_tokens=100,
+            tools=tools,
+            extra_body={'conversation_id': conversation_id},
+        )
+        self.assertIsNotNone(response)
+        print(response)
+        self.assertEqual(response.choices[0].finish_reason, 'stop')
 
     def test_embeddings(self):
         _log_ctx.test_name = self._testMethodName
