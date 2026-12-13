@@ -459,7 +459,10 @@ def _setup_logging_dataset(store, dsname, logger, collection=None, size=10 * 102
     FireAndForget = WriteConcern(w=0)
     ReadFast = ReadConcern('local')
     collection = collection.with_options(write_concern=FireAndForget, read_concern=ReadFast)
-    store.put(collection, dsname)
+    # only store the metadata if needed, the user may not have write access
+    meta = store.metadata(dsname)
+    if meta is None or meta.collection != collection.name:
+        store.put(collection, dsname)
     if collection.estimated_document_count() == 0:
         # initialize. we insert directly into the collection because the logger instance is not set up yet
         record = _make_log_entry('SYSTEM', 999, 'system', 'log init', 'log init')
