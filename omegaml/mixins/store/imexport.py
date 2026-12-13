@@ -63,7 +63,7 @@ class ObjectImportExportMixin:
             # -- name@version matches
             # -- base for name@version matches
             members = [
-                (m, m.replace(self.prefix, ''))
+                (m, m.replace(self.prefix, '', 1))
                 for m in arc.members
                 if m == f'{self.prefix}{name}'
                 or (f'{self.prefix}{name}'.startswith(m) and '@' in name)

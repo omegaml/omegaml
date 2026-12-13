@@ -61,6 +61,23 @@ class ImportExportMixinTests(OmegaTestMixin, unittest.TestCase):
         self.assertIsInstance(mdl, LinearRegression)
         self.assertEqual(mdl.coef_, 1)
 
+    def test_model_export_name_contains_prefix(self):
+        om = self.om
+        om_restore = self.om_restore
+        model = LinearRegression()
+        # the store's prefix is also part of the object name
+        name = 'foo_models/mymodel'
+        om.models.put(model, name)
+        om.models.to_archive(name, '/tmp/test')
+        om_restore.models.from_archive('/tmp/test', name)
+        self.assertIn(name, om_restore.models.list())
+        self.assertIsInstance(om_restore.models.get(name), LinearRegression)
+        # same for the exporter, using the fully qualified name
+        om_restore.models.drop(name)
+        OmegaExporter(om).to_archive('/tmp/test', [f'models/{name}'])
+        OmegaExporter(om_restore).from_archive('/tmp/test')
+        self.assertIn(name, om_restore.models.list())
+
     def test_model_export_multiversion(self):
         om = self.om
         om_restore = self.om_restore
