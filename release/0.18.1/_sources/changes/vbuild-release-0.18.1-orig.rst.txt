@@ -1,0 +1,10 @@
+Release notes build-release-0.18.1-orig
+=======================================
+
+Released 2026-03-26
+
+Features
+~~~~~~~~
+
+-  feat: cli runtime api outputs curl command template
+   [48c574a][48c574a](https://github.com/omegaml/omegaml/commit/48c574a)

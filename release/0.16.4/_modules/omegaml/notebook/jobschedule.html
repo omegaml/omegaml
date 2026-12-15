@@ -64,6 +64,13 @@
 
       <div class="wy-nav-content">
 
+<div class="version-warning-banner">
+    
+    You're reading an old version of this documentation.
+    If you want up-to-date information, please have a look at <a href="../../../../0.18.1/index.html">release/0.18.1</a>.
+    
+</div>
+
 
         <div class="rst-content">
           <div role="navigation" aria-label="Page navigation">
@@ -136,7 +143,7 @@
 <span class="linenos"> 52</span><span class="sd">    Raises:</span>
 <span class="linenos"> 53</span><span class="sd">        ValueError if the given specification is not correct</span>
 <span class="linenos"> 54</span>
-<span class="linenos"> 55</span><span class="sd">    .. versionchanged:: 0.18.2</span>
+<span class="linenos"> 55</span><span class="sd">    .. versionchanged:: 0.18.1</span>
 <span class="linenos"> 56</span><span class="sd">        the .text property returns times in 24-hour format. Use JobSchedule.cron_descriptor_options to change format.</span>
 <span class="linenos"> 57</span><span class="sd">    """</span>
 <span class="linenos"> 58</span>
@@ -210,7 +217,7 @@
 <span class="linenos">120</span>    <span class="k">def</span><span class="w"> </span><span class="nf">text</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="linenos">121</span><span class="w">        </span><span class="sd">"""return the human readable representation of the schedule</span>
 <span class="linenos">122</span>
-<span class="linenos">123</span><span class="sd">        .. versionchanged:: 0.18.2</span>
+<span class="linenos">123</span><span class="sd">        .. versionchanged:: 0.18.1</span>
 <span class="linenos">124</span><span class="sd">            use JobSchedule.cron_descriptor_options to change format, see https://pypi.org/project/cron-descriptor/</span>
 <span class="linenos">125</span><span class="sd">        """</span>
 <span class="linenos">126</span>        <span class="k">return</span> <span class="n">cron_descriptor</span><span class="o">.</span><span class="n">get_description</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">cron</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">cron_descriptor_options</span><span class="p">)</span>
@@ -470,6 +477,7 @@
       <dd><a href="jobschedule.html" class="version-ref-release/0.16.4">0.16.4</a></dd>
       <dd><a href="../../../../0.17.0/index.html" class="version-ref-release/0.17.0">0.17.0</a></dd>
       <dd><a href="../../../../0.18.0/index.html" class="version-ref-release/0.18.0">0.18.0</a></dd>
+      <dd><a href="../../../../0.18.1/index.html" class="version-ref-release/0.18.1">0.18.1</a></dd>
       <dd><a href="../../../../0.4/index.html" class="version-ref-release/0.4">0.4</a></dd>
       <dd><a href="../../../../0.5/index.html" class="version-ref-release/0.5">0.5</a></dd>
       <dd><a href="../../../../0.9/index.html" class="version-ref-release/0.9">0.9</a></dd>

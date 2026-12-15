@@ -62,6 +62,13 @@
 
       <div class="wy-nav-content">
 
+<div class="version-warning-banner">
+    
+    You're reading the documentation for a development version.
+    For the latest released version, please have a look at <a href="../../../../release/0.18.1/index.html">release/0.18.1</a>.
+    
+</div>
+
 
         <div class="rst-content">
           <div role="navigation" aria-label="Page navigation">
@@ -116,7 +123,7 @@
 <span class="linenos"> 36</span>        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="k">else</span> <span class="n">data</span>
 <span class="linenos"> 37</span>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
 <span class="linenos"> 38</span>            <span class="c1"># a qualified prompt, possibly as a chat</span>
-<span class="linenos"> 39</span>            <span class="n">prompt</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'prompt'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+<span class="linenos"> 39</span>            <span class="n">prompt</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'prompt'</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
 <span class="linenos"> 40</span>            <span class="n">messages</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'messages'</span><span class="p">)</span>
 <span class="linenos"> 41</span>            <span class="n">user_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'data'</span><span class="p">)</span>
 <span class="linenos"> 42</span>            <span class="n">chat</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'chat'</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
@@ -412,6 +419,7 @@
       <dd><a href="../../../../release/0.16.4/index.html" class="version-ref-release/0.16.4">0.16.4</a></dd>
       <dd><a href="../../../../release/0.17.0/index.html" class="version-ref-release/0.17.0">0.17.0</a></dd>
       <dd><a href="../../../../release/0.18.0/index.html" class="version-ref-release/0.18.0">0.18.0</a></dd>
+      <dd><a href="../../../../release/0.18.1/index.html" class="version-ref-release/0.18.1">0.18.1</a></dd>
       <dd><a href="../../../../release/0.4/index.html" class="version-ref-release/0.4">0.4</a></dd>
       <dd><a href="../../../../release/0.5/index.html" class="version-ref-release/0.5">0.5</a></dd>
       <dd><a href="../../../../release/0.9/index.html" class="version-ref-release/0.9">0.9</a></dd>
