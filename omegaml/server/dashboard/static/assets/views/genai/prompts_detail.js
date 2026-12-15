@@ -15,7 +15,7 @@ $(function () {
   assistantFormView.render();
   assistantFormView.on("submit", function (data) {
     $.ajax({
-      url: url_for(".assistants_api_save_prompt", {
+      url: url_for(".prompts_api_save_prompt", {
         name: data.assistantName || data.name,
       }),
       type: "POST",
