@@ -61,7 +61,7 @@ release-test: bumpbuild dist
 	sleep 5
 	tox -m check-test
 
-release-prod: dist 
+release-prod: markntext dist
 	: "upload to pypi prod and dockerhub"
 	# see https://packaging.python.org/tutorials/packaging-projects/
 	# config is in $HOME/.pypirc
@@ -147,4 +147,7 @@ server:
 
 server-sse:
 	honcho -f scripts/ssechat/Procfile start web server worker sse
+
+marknext:
+	docs/scripts/marknext.sh
 
