@@ -5,24 +5,44 @@ from uuid import uuid4
 from omegaml.backends.genai.memory import EpisodeMemory
 from omegaml.backends.genai.models import ConversationModel
 from omegaml.backends.specsobj import SpecsBackend, SpecsMixin
-from omegaml.backends.tracking import OmegaSimpleTracker
 from omegaml.client.util import dotable
+from omegaml.runtimes.proxies.trackingproxy import OmegaTrackingProxy
 from omegaml.util import ensure_list
+
+default_prompt = dedent('''
+            you are an agentic AI assistant
+            ''')
 
 
 class EventAgent(SpecsMixin):
     name: str
     sessionid: str
+    prompt: str
     model: str
     memory: str
-    tracking: OmegaSimpleTracker
+    tracking: OmegaTrackingProxy
+    tools: list
 
-    def __init__(self, name=None, sessionid=None, model=None, context=None, tracking=None, memory=None, **kwargs):
+    def __init__(
+        self,
+        name=None,
+        prompt=None,
+        tools=None,
+        sessionid=None,
+        model=None,
+        context=None,
+        tracking=None,
+        memory=None,
+        **kwargs,
+    ):
+        prompt = prompt or default_prompt
         self.context = context or {}
-        self.tracking = tracking
-        self._model: ConversationModel = None
-        self._memory: EpisodeMemory = None
-        super().__init__(name=name, sessionid=sessionid, model=model, memory=memory, **kwargs)
+        self.tracking: OmegaTrackingProxy | None = tracking
+        self._model: ConversationModel | None = None
+        self._memory: EpisodeMemory | None = None
+        super().__init__(
+            name=name, prompt=prompt, sessionid=sessionid, model=model, memory=memory, tools=tools, **kwargs
+        )
 
     def __call__(self, method=None, data=None, conversation_id=None, **kwargs):
         if method == 'invoke':
@@ -42,8 +62,10 @@ class EventAgent(SpecsMixin):
         self.context = {
             'id': self.sessionid,
             'name': self.name,
+            'prompt': self.prompt,
             'model': self.model,
             'memory': self.memory,
+            'tools': self.tools,
             'state': 'inception',
             'history': [],
             'actions': [],
@@ -58,11 +80,10 @@ class EventAgent(SpecsMixin):
         if self.tracking is None:
             self.tracking = om.runtime.experiment(self.name)
         if self.sessionid:
-            # self.context = AGENT_SESSIONS.get(self.sessionid)
             data = self.tracking.data(event='agent:session', key=self.sessionid)
             self.context = data.iloc[-1]['value'] if data is not None and not data.empty else self.context
         if self._model is None:
-            self._model = om.models.get(self.model, data_store=om.datasets)
+            self._model = om.models.get(self.model, data_store=om.datasets, tools=self.tools)
             # add tools
             self._model.tools.append(self.handoff_to_agent)
             self._model.tools.append(self.handoff_to_human)
@@ -76,11 +97,8 @@ class EventAgent(SpecsMixin):
         with self.tracking:
             self.tracking.log_event('agent:session', self.sessionid, self.context)
 
-    def __repr__(self):
-        return f'EventAgent({self.sessionid})'
-
     def conversation(self, conversation_id=None, raw=False, **filter):
-        return self._model.conversation(conversation_id=conversation_id, raw=raw, **filter)
+        return self._model.conversation(conversation_id=conversation_id or self.sessionid, raw=raw, **filter)
 
     def sessions(self, raw=False, load=False):
         load = False if raw else load
@@ -93,15 +111,14 @@ class EventAgent(SpecsMixin):
 
     def invoke(self, prompt, conversation_id=None, raw=False, **kwargs):
         self.initialize(sessionid=conversation_id or self.sessionid, load=True)
+        message = None
         if self.context['state'] in 'awaiting':
             self.handle_deferred_actions()
             for action, response in self.iter_responses():
                 message = self.invoke_one(response, conversation_id=self.sessionid)
                 self.update_action_state(action, 'processed')
         elif self.context['state'] == 'inception':
-            system_prompt = dedent('''
-            you are an agentic AI assistant
-            ''')
+            system_prompt = self.prompt
             prompt = f'{system_prompt}\n\n{prompt}'
             message = self.invoke_one(prompt, conversation_id=self.sessionid, raw=raw, **kwargs)
         else:
@@ -207,6 +224,10 @@ class EventAgent(SpecsMixin):
             if op and action['op'] not in ensure_list(op):
                 continue
             yield action, response
+
+    def reset(self):
+        self.sessionid = uuid4().hex
+        return self.sessionid
 
 
 AGENT_SESSIONS = {}
