@@ -589,7 +589,7 @@ def setup_logging():
 def disable_telemetry():
     """disables on-by-default telemetry collection in frameworks
 
-    .. versionadded:: NEXT
+    .. versionadded:: 0.18.1
         disable telemetry for onnxruntime, mlflow and generally set DO_NOT_TRACK env variable
     """
     # disable onnxruntime telemetry collection, due to https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md

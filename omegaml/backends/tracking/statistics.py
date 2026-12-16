@@ -100,7 +100,7 @@ class ExperimentStatistics:
             Metrics are calculated by run (new default). To get back the previous behavior,
             calculated across all runs, set groupby=''.
 
-        .. versionchanged:: NEXT
+        .. versionchanged:: 0.18.1
             kwargs event=, batchsize= now override the defaults
         """
         # metrics - percentiles for each metric
@@ -145,7 +145,7 @@ class ExperimentStatistics:
             2. calculate duration as the difference between start and stop for each group
             3. calculate percentiles across all groups
 
-        .. versionchanged:: NEXT
+        .. versionchanged:: 0.18.1
             kwargs event=, batchsize= now override the defaults
         """
         groupby = groupby or self.options.groupby
@@ -211,7 +211,7 @@ class ExperimentStatistics:
         Notes:
             1. calculate throughput as the number of events / duration
 
-        .. versionchanged:: NEXT
+        .. versionchanged:: 0.18.1
             kwargs event=, batchsize= now override the defaults
         """
         time_events = time_events or self.options.time_events
@@ -262,7 +262,7 @@ class ExperimentStatistics:
             2. group by bins
             3. calculate total latency as the percentiles across all bins
 
-        .. versionchanged:: NEXT
+        .. versionchanged:: 0.18.1
             kwargs event=, batchsize= now override the defaults
         """
         time_events = time_events or self.options.time_events
@@ -306,7 +306,7 @@ class ExperimentStatistics:
             3. calculate percentiles across all bins
             4. calculate utilization as throughput / throughput_eff
 
-        .. versionchanged:: NEXT
+        .. versionchanged:: 0.18.1
             kwargs event=, batchsize= now override the defaults
         """
 
