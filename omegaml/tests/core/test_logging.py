@@ -1,5 +1,6 @@
 import logging
 import unittest
+from unittest.mock import patch
 
 from omegaml import Omega
 from omegaml.store.logging import OmegaLoggingHandler, OmegaSimpleLogger
@@ -40,6 +41,14 @@ class OmegaLoggingTests(OmegaTestMixin, unittest.TestCase):
                 # text contains the formatted msg
                 self.assertNotEqual(df.iloc[0].text, f'{level} message'.lower())
                 self.assertIn(f'{level} message'.lower(), df.iloc[0].text)
+
+    def test_simple_logger_existing_dataset(self):
+        self.om.logger.info('info message')
+        # reading an existing log does not write to the store
+        om = Omega()
+        with patch.object(type(om.datasets), 'put', side_effect=AssertionError('unexpected put')):
+            df = om.logger.dataset.get(level='INFO')
+        self.assertEqual(list(df['msg']), ['info message'])
 
     def test_simple_logger_level(self):
         logger = self.om.logger
