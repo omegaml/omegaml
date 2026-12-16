@@ -59,13 +59,14 @@ release-test: bumpbuild dist
 	twine upload --skip-existing --repository testpypi-omegaml dist/*gz
 	twine upload --repository testpypi-omegaml dist/*whl
 	sleep 5
-	scripts/livetest.sh --testpypi --build
+	tox -m check-test
 
-release-prod: dist livetest
+release-prod: dist 
 	: "upload to pypi prod and dockerhub"
 	# see https://packaging.python.org/tutorials/packaging-projects/
 	# config is in $HOME/.pypirc
 	twine upload --skip-existing --repository pypi-omegaml dist/*gz dist/*whl
+	tox -m check-prod
 
 release-docker:
 	: "docker push image sto dockerhub"
