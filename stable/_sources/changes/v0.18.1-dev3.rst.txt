@@ -1,6 +1,0 @@
-Release notes 0.18.1-dev3
-=========================
-
-Released 2026-10-08
-
-No commits found between 0.18.1-dev4 and 0.18.1-dev3.
