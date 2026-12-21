@@ -1,0 +1,231 @@
+Release notes 0.18.1-dev5
+=========================
+
+Released 2026-10-14
+
+Changes
+~~~~~~~
+
+-  Bump version: 0.18.1-dev3 → 0.18.1-dev4
+   `848e077 <https://github.com/omegaml/omegaml/commit/848e077>`__
+-  build: bump version
+   `1fbcdf6 <https://github.com/omegaml/omegaml/commit/1fbcdf6>`__
+-  Merge pull request #623 from omegaml/improve-event-agent
+   `279a86c <https://github.com/omegaml/omegaml/commit/279a86c>`__
+-  Merge pull request #613 from omegaml/add-multimodal-llm
+   `81f083c <https://github.com/omegaml/omegaml/commit/81f083c>`__
+-  Merge pull request #619 from omegaml/fix-completions-issues-618
+   `23b281b <https://github.com/omegaml/omegaml/commit/23b281b>`__
+-  Merge pull request #621 from omegaml/generic-resources-common-mixin
+   `55733be <https://github.com/omegaml/omegaml/commit/55733be>`__
+-  Merge pull request #629 from omegaml/extras-docs
+   `be0d071 <https://github.com/omegaml/omegaml/commit/be0d071>`__
+-  Merge pull request #627 from omegaml/fix-module-loading-order
+   `b5695a1 <https://github.com/omegaml/omegaml/commit/b5695a1>`__
+-  Merge pull request #628 from omegaml/try-format-ruff
+   `301a6df <https://github.com/omegaml/omegaml/commit/301a6df>`__
+-  ruff check, format one-off
+   `5263478 <https://github.com/omegaml/omegaml/commit/5263478>`__
+-  Merge pull request #626 from omegaml/chore-ruff-lint-fix
+   `c1fea56 <https://github.com/omegaml/omegaml/commit/c1fea56>`__
+-  Merge pull request #624 from omegaml/update-dependencies
+   `6e9baf1 <https://github.com/omegaml/omegaml/commit/6e9baf1>`__
+-  Merge pull request #622 from omegaml/chore-ruff-lint-fix
+   `938a19b <https://github.com/omegaml/omegaml/commit/938a19b>`__
+-  Merge pull request #602 from omegaml/add-eventagent
+   `be38cbf <https://github.com/omegaml/omegaml/commit/be38cbf>`__
+-  Merge pull request #601 from omegaml/add-policy-guardrails
+   `c97e192 <https://github.com/omegaml/omegaml/commit/c97e192>`__
+-  Merge pull request #615 from omegaml/reformat-ruff
+   `603b385 <https://github.com/omegaml/omegaml/commit/603b385>`__
+-  Merge pull request #614 from omegaml/refactor-genai
+   `dde3e99 <https://github.com/omegaml/omegaml/commit/dde3e99>`__
+-  Merge pull request #522 from omegaml/lazy-document-indexing
+   `e10ce77 <https://github.com/omegaml/omegaml/commit/e10ce77>`__
+-  Merge pull request #491 from omegaml/add-genai-agentic
+   `ca6cfbd <https://github.com/omegaml/omegaml/commit/ca6cfbd>`__
+-  Merge pull request #598 from omegaml/wip-genai-various
+   `52e3df9 <https://github.com/omegaml/omegaml/commit/52e3df9>`__
+-  Merge pull request #607 from omegaml/refactor-textmodel
+   `ec488eb <https://github.com/omegaml/omegaml/commit/ec488eb>`__
+-  Merge pull request #488 from omegaml/enable-tensorflow-312
+   `011a247 <https://github.com/omegaml/omegaml/commit/011a247>`__
+-  Merge pull request #608 from
+   omegaml/fix-missing-sqlalchemy-pool-settings
+   `b8ba9f8 <https://github.com/omegaml/omegaml/commit/b8ba9f8>`__
+-  Merge pull request #604 from omegaml/save-raw-files-directory
+   `08a7617 <https://github.com/omegaml/omegaml/commit/08a7617>`__
+-  Merge pull request #605 from omegaml/fix-release-build
+   `1149a90 <https://github.com/omegaml/omegaml/commit/1149a90>`__
+-  Merge pull request #587 from omegaml/use-verified-miniforge
+   `44e8553 <https://github.com/omegaml/omegaml/commit/44e8553>`__
+-  Merge pull request #583 from omegaml/cicd-delay-package-upgrades
+   `b7b8c26 <https://github.com/omegaml/omegaml/commit/b7b8c26>`__
+-  Merge pull request #570 from omegaml/fix-apikey-clear
+   `7f19fe1 <https://github.com/omegaml/omegaml/commit/7f19fe1>`__
+-  Merge pull request #592 from omegaml/oci-repo-multimodel-versions
+   `8a6437d <https://github.com/omegaml/omegaml/commit/8a6437d>`__
+-  Merge pull request #591 from omegaml/store-put-directories-zips
+   `8c4716c <https://github.com/omegaml/omegaml/commit/8c4716c>`__
+-  Merge pull request #577 from omegaml/fix-oras-registry-list
+   `82a4eb9 <https://github.com/omegaml/omegaml/commit/82a4eb9>`__
+-  Merge pull request #578 from omegaml/fix-ensure-loading-order-torch
+   `1640257 <https://github.com/omegaml/omegaml/commit/1640257>`__
+-  Merge pull request #576 from omegaml/fix-saving-transformer-repos
+   `d305390 <https://github.com/omegaml/omegaml/commit/d305390>`__
+-  Merge pull request #588 from omegaml/fix-tensorflow-keras
+   `1c7c5fc <https://github.com/omegaml/omegaml/commit/1c7c5fc>`__
+-  Merge pull request #589 from omegaml/enable-oci-registry-autlogin
+   `20edfd5 <https://github.com/omegaml/omegaml/commit/20edfd5>`__
+-  Merge pull request #573 from
+   omegaml/dependabot/pip/omegaml/server/python-dotenv-1.2.2
+   `126b4e9 <https://github.com/omegaml/omegaml/commit/126b4e9>`__
+-  build(deps): bump python-dotenv from 0.19.2 to 1.2.2 in
+   /omegaml/server
+   `ac8fe29 <https://github.com/omegaml/omegaml/commit/ac8fe29>`__
+-  Merge pull request #585 from omegaml/enable-dashboard-multi-context
+   `fa70a12 <https://github.com/omegaml/omegaml/commit/fa70a12>`__
+-  enable dashboard for multiple qualifiers (commercial version)
+   `ced7cc4 <https://github.com/omegaml/omegaml/commit/ced7cc4>`__
+-  Merge pull request #580 from omegaml/add-idx-spec-datasets
+   `fc03150 <https://github.com/omegaml/omegaml/commit/fc03150>`__
+-  Merge pull request #586 from omegaml/fix-basemodel-package-serializer
+   `9082703 <https://github.com/omegaml/omegaml/commit/9082703>`__
+-  Merge pull request #572 from omegaml/sqlalchemy-flexible-pooling
+   `69b3bcd <https://github.com/omegaml/omegaml/commit/69b3bcd>`__
+-  enable more flexible connection pooling
+   `ecbd85a <https://github.com/omegaml/omegaml/commit/ecbd85a>`__
+-  Merge pull request #584 from omegaml/fix-runtime-logging-remote
+   `03a7a0d <https://github.com/omegaml/omegaml/commit/03a7a0d>`__
+-  Merge pull request #581 from omegaml/fix-localize-authenv
+   `35601a6 <https://github.com/omegaml/omegaml/commit/35601a6>`__
+-  Merge pull request #579 from omegaml/catch-nbconvert-exc
+   `1c524a1 <https://github.com/omegaml/omegaml/commit/1c524a1>`__
+-  Merge pull request #582 from omegaml/add-cli-runtime-api
+   `698f2d7 <https://github.com/omegaml/omegaml/commit/698f2d7>`__
+-  Merge pull request #575 from omegaml/fix-generic-model-serialize
+   `0b6d5d4 <https://github.com/omegaml/omegaml/commit/0b6d5d4>`__
+-  Merge pull request #563 from omegaml/docs-build-0.18
+   `0361b1e <https://github.com/omegaml/omegaml/commit/0361b1e>`__
+-  Merge pull request #567 from omegaml/release-build-0.18.0
+   `b8db8c7 <https://github.com/omegaml/omegaml/commit/b8db8c7>`__
+-  build release 0.18.0
+   `5f17809 <https://github.com/omegaml/omegaml/commit/5f17809>`__
+-  Merge pull request #542 from omegaml/build-release-0.18
+   `a3baa8a <https://github.com/omegaml/omegaml/commit/a3baa8a>`__
+-  Merge pull request #566 from omegaml/revert-master-0.18.0
+   `7c69d13 <https://github.com/omegaml/omegaml/commit/7c69d13>`__
+-  Revert “chore: build on python 3.12, deprecate tensorflow, keras
+   backends for python >= 3.12”
+   `46ecfb4 <https://github.com/omegaml/omegaml/commit/46ecfb4>`__
+
+Bug Fixes
+~~~~~~~~~
+
+-  fix: commercial edition dependencies
+   `35e74a5 <https://github.com/omegaml/omegaml/commit/35e74a5>`__
+-  fix: /completions and ConversationModel.complete fails to resolve
+   streaming chunks
+   `55115b0 <https://github.com/omegaml/omegaml/commit/55115b0>`__
+-  fix: python 3.14 module loading order fails commercial edition
+   `3c56dc0 <https://github.com/omegaml/omegaml/commit/3c56dc0>`__
+-  fix: update sqlalchemy dependencies
+   `43dbef0 <https://github.com/omegaml/omegaml/commit/43dbef0>`__
+-  fix: adding sqlalchemy backend engine kwargs defaults
+   `cffa78f <https://github.com/omegaml/omegaml/commit/cffa78f>`__
+-  fix: saving oci registry and raw files from a directory only stores
+   structure, no files
+   `bc5c514 <https://github.com/omegaml/omegaml/commit/bc5c514>`__
+-  fix: dashboard switching context qualifier failed on startup
+   (commercial edition)
+   `ee2e501 <https://github.com/omegaml/omegaml/commit/ee2e501>`__
+-  fix: do not reset a secure auth env if one is already loaded
+   `5646f63 <https://github.com/omegaml/omegaml/commit/5646f63>`__
+-  fix: oci repository does not support multiple model versions
+   `412a4d0 <https://github.com/omegaml/omegaml/commit/412a4d0>`__
+-  fix: oras registry fails to provide repo list
+   `f45022f <https://github.com/omegaml/omegaml/commit/f45022f>`__
+-  fix: ensure loading order of transformers/pytorch prepends tensorflow
+   `560647d <https://github.com/omegaml/omegaml/commit/560647d>`__
+-  fix: saving tensorflow, tensorflow.keras, keras models fails
+   `f47e0b8 <https://github.com/omegaml/omegaml/commit/f47e0b8>`__
+-  fix: saving tensorflow, tensorflow.keras, keras models fails
+   `3a6fdd4 <https://github.com/omegaml/omegaml/commit/3a6fdd4>`__
+-  fix: automatic directory-based \_package_model/_extract_model causes
+   existing objects to fail
+   `a133b90 <https://github.com/omegaml/omegaml/commit/a133b90>`__
+-  fix: om.runtime.require(logging=(logger, level)] has no effect on
+   remote runtime
+   `08f4ffe <https://github.com/omegaml/omegaml/commit/08f4ffe>`__
+-  fix: localize the authentication env to avoid cyclic imports
+   `5687a94 <https://github.com/omegaml/omegaml/commit/5687a94>`__
+-  fix: generic model serializer fails for models that serialize to a
+   directory
+   `93fc06d <https://github.com/omegaml/omegaml/commit/93fc06d>`__
+
+Features
+~~~~~~~~
+
+-  feat: use Assistant and EventAgent as user-facing specifications
+   [921c890][921c890](https://github.com/omegaml/omegaml/commit/921c890)
+-  feat: add multimodality to ConversationModel
+   [deb7a56][deb7a56](https://github.com/omegaml/omegaml/commit/deb7a56)
+-  feat: add event-based agent harness
+   [6b45aec][6b45aec](https://github.com/omegaml/omegaml/commit/6b45aec)
+-  feat: add GuardrailPolicy
+   [8e9a911][8e9a911](https://github.com/omegaml/omegaml/commit/8e9a911)
+-  feat: background document indexing
+   [f169161][f169161](https://github.com/omegaml/omegaml/commit/f169161)
+-  feat: store.put() for local files and directories to a uri zips files
+   [d24f8b6][d24f8b6](https://github.com/omegaml/omegaml/commit/d24f8b6)
+-  feat: enable oci registry credentials placeholders, auto-login to
+   registries
+   [f691eea][f691eea](https://github.com/omegaml/omegaml/commit/f691eea)
+-  feat: add indexes specification to datasets
+   [1061ed6][1061ed6](https://github.com/omegaml/omegaml/commit/1061ed6)
+-  feat: cli runtime api outputs curl command template
+   [7295b9c][7295b9c](https://github.com/omegaml/omegaml/commit/7295b9c)
+
+Chores
+~~~~~~
+
+-  chore: improve pip install extras logic
+   `7632ec0 <https://github.com/omegaml/omegaml/commit/7632ec0>`__
+-  chore: ruff check –fix one off
+   `8ae66bc <https://github.com/omegaml/omegaml/commit/8ae66bc>`__
+-  chore: upgrade dependencies
+   `712d110 <https://github.com/omegaml/omegaml/commit/712d110>`__
+-  chore: ruff reformat
+   `b9c7d95 <https://github.com/omegaml/omegaml/commit/b9c7d95>`__
+-  chore: refactor genai.TextModel for easier extension
+   `9802747 <https://github.com/omegaml/omegaml/commit/9802747>`__
+-  chore: various
+   `d5e96fb <https://github.com/omegaml/omegaml/commit/d5e96fb>`__
+-  chore: various
+   `6a8e192 <https://github.com/omegaml/omegaml/commit/6a8e192>`__
+-  chore: limit tensorflow and mlflow dependency
+   `efe5f64 <https://github.com/omegaml/omegaml/commit/efe5f64>`__
+-  chore: update release build
+   `c9eb95a <https://github.com/omegaml/omegaml/commit/c9eb95a>`__
+-  chore: use known, verified version of miniforge
+   `5e22ed4 <https://github.com/omegaml/omegaml/commit/5e22ed4>`__
+-  chore: delay new package upgrades
+   `753860d <https://github.com/omegaml/omegaml/commit/753860d>`__
+-  chore: catch nbconvert exceptions
+   `cd4e42a <https://github.com/omegaml/omegaml/commit/cd4e42a>`__
+-  chore: various updates to finalize release 0.18
+   `d037cec <https://github.com/omegaml/omegaml/commit/d037cec>`__
+
+Documentation
+~~~~~~~~~~~~~
+
+-  docs build 0.18.0
+   `438f010 <https://github.com/omegaml/omegaml/commit/438f010>`__
+
+Refactor
+~~~~~~~~
+
+-  refactor: synchronize generic resources with a common mixin base
+   `c2ff1e8 <https://github.com/omegaml/omegaml/commit/c2ff1e8>`__
+-  refactor: textmodel improvements
+   `6507775 <https://github.com/omegaml/omegaml/commit/6507775>`__
