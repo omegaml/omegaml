@@ -132,7 +132,7 @@ should look like this:
 
 We also need a `MANIFEST.in` file to include the dbt project files (models, macros, etc.) in the package:
 
-.. code-block:: script
+.. code-block:: bash
 
     # myproject/MANIFEST.in
     include *.in
@@ -160,7 +160,7 @@ parts:
 3. Generate and save the dbt docs, so it is available for later inspection or
    serving via omegaml's apphub
 
-.. code-block:: python
+.. code-block::
 
     [1] # cron: 0 0 * * 1
         # comment: run every Monday at midnight
