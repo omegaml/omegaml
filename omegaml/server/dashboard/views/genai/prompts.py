@@ -13,7 +13,7 @@ class AIRepositoryView(RepositoryBaseView):
 
 class AIPromptsView(AIRepositoryView):
     """
-    .. versionchanged:: NEXT
+    .. versionchanged:: 0.18.1
         prompts/ is now assistants/. This applies to both the UI and om.models for consistency.
         Migrate existing prompts/ by renaming them to assistants/ in metadata, or recreate via UI or
         using the new omegaml.genai.assistant.Assistant.
