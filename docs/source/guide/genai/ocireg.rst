@@ -1,6 +1,8 @@
 Model deployment using OCI repositories
 =======================================
 
+.. _oras: https://oras.land/docs/installation
+
 .. versionadded:: 0.18.0
 
 An OCI repository is a remote service that stores large data and software artifacts, also known
@@ -15,6 +17,22 @@ very large artifacts of multiple GB in size, like generative AI models, is not a
 The `OCIRegistryBackend` plugin allows us to use an OCI registry instead of gridfile. This provides
 an efficient and transparent way deploy generative AI models of any size, whether they are custom made
 or provided as a pre-trained model by some third party.
+
+Requirements
+------------
+
+omega-ml's OCI repository plugin uses the `oras`_ tool to interact with the repository. The `oras` tool must
+sbe installed to enable omegaml's use of OCI repositories.
+
+.. code-block:: bash
+
+    $ oras version
+    Version:        1.3.0
+    Go version:     go1.25.0
+    OS/Arch:        linux/amd64
+    Git commit:     40530fe4c68e5825b868cd874bd46fc0cdd0f432
+    Git tree state: clean
+
 
 Preparing an OCI repository
 ---------------------------

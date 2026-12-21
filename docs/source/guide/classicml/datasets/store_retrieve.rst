@@ -1,6 +1,10 @@
 Storing and retrieving data
 ===========================
 
+.. contents::
+    :local:
+    :depth: 1
+
 :code:`om.datasets.` provides two simple APIs to store and retrieve data:
 
 * :code:`om.datasets.put(object, 'name')`
@@ -69,6 +73,99 @@ provide additional support on querying, as shown in the next section
     9  9
 
 
+
+Using and Ensuring Dataset Indexes
+----------------------------------
+
+.. versionadded:: 0.18.1
+
+The ``DatasetIndexesMixin`` lets you declare MongoDB indexes for an omegaMML
+dataset, inspect them, and enforce their existence on the underlying collection.
+
+Declare indexes
++++++++++++++++
+
+Use :meth:`~omegaml.mixins.store.extdmeta.DatasetIndexesMixin.link_indexes` to
+record index specifications in a dataset's metadata.  Three input forms are
+supported:
+
+* **String** — comma-separated ``+``, ``-``, ``@``, ``*`` tokens
+* **Dict** — ``{field: sort_order}`` where ``sort_order`` is a
+  ``pymongo`` constant (``ASCENDING``, ``DESCENDING``, ``GEO2D``, etc.)
+* **List of dicts** — multiple independent indexes in one call
+
+.. code-block:: python
+
+   import omegaml as om
+   import pymongo
+
+   om.datasets.link_indexes('mydata', '+date,-price')
+   om.datasets.link_indexes('mydata', {'price': pymongo.DESCENDING})
+   om.datasets.link_indexes('mydata', [
+       {'fieldA': pymongo.ASCENDING},
+       {'fieldB': pymongo.DESCENDING, 'fieldC': pymongo.ASCENDING},
+   ])
+
+Enforce indexes
++++++++++++++++
+
+After indexes are declared, call
+:meth:`~omegaml.mixins.store.extdmeta.DatasetIndexesMixin.ensure_indexes` to
+create them on the MongoDB collection:
+
+.. code-block:: python
+
+   # Use specs stored in metadata
+   om.datasets.ensure_indexes('mydata')
+
+   # Use an inline spec (metadata is unchanged)
+   om.datasets.ensure_indexes('mydata', {'price': pymongo.DESCENDING})
+
+   # Replace existing indexes when ``replace=True``
+   om.datasets.ensure_indexes('mydata', '+date,-price', replace=True)
+
+Inspect and remove indexes
+++++++++++++++++++++++++++
+
+List every index on a dataset collection:
+
+.. code-block:: python
+
+   index_map = om.datasets.list_indexes('mydata')
+   # {'_id': '_id_', 'date_price': '+date,-price'}
+
+Drop one or all non-default indexes:
+
+.. code-block:: python
+
+   om.datasets.drop_indexes('mydata', 'date_price')   # single index
+   om.datasets.drop_indexes('mydata')                  # all non-``_id`` indexes
+
+
+Storing and retrieving files
+----------------------------
+
+Files can be stored and retrieved natively in several ways :
+
+1. Use a Python file-like object as input and output:
+
+    .. code::
+
+        # .put() will call file_in.read()
+        with open('myfile.bin', 'rb') as file_in:
+            om.datasets.put(file_in, 'myfile.bin')
+
+        # .get() returns a file-like object
+        data = om.datasets.get('myfile.bin').read()
+
+
+2. Directly use a local path:
+
+    .. code::
+
+        om.datasets.put('myfile.bin', 'testfile')
+        om.datasets.get('testfile', local='myfile.bin')
+
 External Sources
 ----------------
 
@@ -91,7 +188,7 @@ it into :code:`om.datasets`:
 Alternatively, omega-ml provides a convenience function, `om.datasets.read_csv` to ingest data
 from a wide range sources (e.g. S3, HTTPS, SFTP, HDFS, Azure Blob, GCS, etc.).
 
-.. code:: pyton
+.. code:: python
 
     # retrieve the data and store in the example_data dataset
     om.datasets.read_csv('http://example.com/data.csv', 'example_data')
@@ -159,29 +256,6 @@ Further possibilites include specifying variables for the connection string (e.g
 the sql statement. Details see :py:class:`omegaml.backends.sqlalchemy.SQLAlchemyBackend`
 
 
-Storing and retrieving files
-----------------------------
-
-Files can be stored and retrieved natively in several ways :
-
-1. Use a Python file-like object as input and output:
-
-    .. code::
-
-        # .put() will call file_in.read()
-        with open('myfile.bin', 'rb') as file_in:
-            om.datasets.put(file_in, 'myfile.bin')
-
-        # .get() returns a file-like object
-        data = om.datasets.get('myfile.bin').read()
-
-
-2. Directly use a local path:
-
-    .. code::
-
-        om.datasets.put('myfile.bin', 'testfile')
-        om.datasets.get('testfile', local='myfile.bin')
 
 
 

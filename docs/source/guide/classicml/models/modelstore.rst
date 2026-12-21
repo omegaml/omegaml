@@ -136,6 +136,8 @@ Note version naming works across all parts of omega-ml, e.g.
     # use the runtime to work with a particular model version
     om.runtime.model('mymodel@experiment').fit(...)
 
+.. code:: bash
+
     # works by the cli, too
     $ om runtime model 'mymodel@experiment' fit ...
 
