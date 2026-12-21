@@ -343,6 +343,72 @@ class GenAIModelTests(OmegaTestMixin, TestCase):
         self.assertIsInstance(toolfn, FunctionType)
         self.assertEqual(toolfn(), 'sunny')
 
+    # @skipUnless(False, "TODO stream tool_calls elements across several chunks")
+    @mock.patch('omegaml.backends.genai.providers.OpenAIProvider')
+    def test_tool_call_stream_chunks(self, OpenAIProvider):
+        om = self.om
+
+        # define a tool
+        def weather():
+            return 'sunny'
+
+        om.models.put(weather, 'tools/weather')
+        meta = om.models.put('openai+http://localhost/mymodel', 'mymodel', tools='weather')
+        # -- the model's initial response, calling a tool
+        # -- this comes as two streaming events with each chunk being a partial tool call
+        openai_response_to_call_tool = [
+            dotable({
+                "choices": [
+                    {
+                        "delta": {
+                            "role": "assistant",
+                            "content": None,
+                            'tool_calls': [{'id': "call_tool_1", "function": {"name": "weather"}}],
+                        },
+                    }
+                ]
+            }),
+            dotable({
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "delta": {
+                            "role": "assistant",
+                            "content": None,
+                            'tool_calls': [{"type": "function", "function": {"arguments": "{}"}}],
+                        },
+                    }
+                ]
+            }),
+        ]
+        # -- the model's response upon receiving tool results
+        openai_response_to_tool_result = [
+            dotable(
+                {
+                    "choices": [
+                        {
+                            "finish_reason": "tool_calls",
+                            "delta": {"role": "assistant", "content": "the weather is sunny"},
+                        }
+                    ]
+                },
+            )
+        ]
+        model = om.models.get('mymodel')
+        model.provider = OpenAIProvider
+        model.provider.complete.side_effect = [
+            openai_response_to_call_tool,
+            openai_response_to_tool_result,
+        ]
+        mocked_tool = mock.MagicMock(wraps=model.tools[0])
+        mocked_tool.__name__ = 'weather'
+        model.tools[0] = mocked_tool
+        resp = model.complete('call the weather tool', raw=True, stream=True)
+        result = list(resp)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]['choices'][0]['delta']['content'], 'the weather is sunny')
+        mocked_tool.assert_called_once()
+
     @mock.patch('omegaml.backends.genai.providers.OpenAIProvider')
     def test_tool_use_notrack(self, OpenAIProvider):
         # use tools/ prefix in attribute['tools']

@@ -1,4 +1,5 @@
 import json
+from uuid import uuid4
 
 from omegaml.backends.genai.strategy.mixinbase import ConversationModelMixinBase
 
@@ -46,7 +47,7 @@ class ToolCallingMixin(ConversationModelMixinBase):
         function_dict = {
             "type": "function",
             "function": {
-                "name": func.__name__,
+                "name": getattr(func, '__name__', f'function_{uuid4().hex[:10]}'),
                 "description": inspect.getdoc(func) or 'A function to return a response',
                 "parameters": {"type": "object", "properties": {k: v for k, v in params.items()}},
                 "return_type": return_type,
@@ -114,7 +115,7 @@ class ToolCallingMixin(ConversationModelMixinBase):
                         'result': str(tool_result),
                     },
                 )
-            else:
+            elif self.strategy('tool_validation') == 'strict':
                 # invalid tool call
                 tool_result = 'tool call was invalid'
                 tool_response = {"role": "tool", "tool_call_id": tool_id, "content": str(tool_result)}
