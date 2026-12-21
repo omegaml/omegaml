@@ -1,0 +1,635 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Agents &mdash; omega-ml 0.18.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ca4e891" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=1e56ff10"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Classic ML" href="../classicml/index.html" />
+    <link rel="prev" title="Assistants" href="assistants.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            omega-ml
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/index.html">Introduction</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">User Guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../intro/index.html">Getting started</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Generative AI</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="concepts.html">Concepts in omega-ml for Generative AI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tutorial.html">Tutorial for Generative AI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="assistants.html">Assistants</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Event Agents</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#agent-as-a-state-machine">Agent as a State Machine</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#configuration-parameters">Configuration Parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#core-lifecycle">Core Lifecycle</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#deferred-actions">Deferred Actions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#episode-memory">Episode Memory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#session-persistence">Session Persistence</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#background-processing">Background Processing</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#typical-usage-pattern">Typical Usage Pattern</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#state-transition-diagram">State Transition Diagram</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#relationship-to-assistants">Relationship to Assistants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../classicml/index.html">Classic ML</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../pipelines/index.html">Task Automation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../clusters/index.html">Deployment and Operations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/index.html">Command-line interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced/index.html">Advanced features</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/index.html">Deploying omega-ml</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../devguide/index.html">Extending omega-ml</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/index.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../support.html">Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changes/index.html">Changes</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">omega-ml</a>
+      </nav>
+
+      <div class="wy-nav-content">
+
+<div class="version-warning-banner">
+    
+    You're reading the documentation for a development version.
+    For the latest released version, please have a look at <a href="../../../release/0.18.1/index.html">release/0.18.1</a>.
+    
+</div>
+
+
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">User Guide</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Generative AI</a></li>
+      <li class="breadcrumb-item active">Event Agents</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/guide/genai/agents.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="event-agents">
+<h1>Event Agents<a class="headerlink" href="#event-agents" title="Link to this heading">¶</a></h1>
+<nav class="contents local" id="contents">
+<ul class="simple">
+<li><p><a class="reference internal" href="#agent-as-a-state-machine" id="id4">Agent as a State Machine</a></p></li>
+<li><p><a class="reference internal" href="#configuration-parameters" id="id5">Configuration Parameters</a></p></li>
+<li><p><a class="reference internal" href="#core-lifecycle" id="id6">Core Lifecycle</a></p></li>
+<li><p><a class="reference internal" href="#deferred-actions" id="id7">Deferred Actions</a></p></li>
+<li><p><a class="reference internal" href="#episode-memory" id="id8">Episode Memory</a></p></li>
+<li><p><a class="reference internal" href="#session-persistence" id="id9">Session Persistence</a></p></li>
+<li><p><a class="reference internal" href="#background-processing" id="id10">Background Processing</a></p></li>
+<li><p><a class="reference internal" href="#typical-usage-pattern" id="id11">Typical Usage Pattern</a></p></li>
+<li><p><a class="reference internal" href="#state-transition-diagram" id="id12">State Transition Diagram</a></p></li>
+<li><p><a class="reference internal" href="#relationship-to-assistants" id="id13">Relationship to Assistants</a></p></li>
+</ul>
+</nav>
+<p id="omegaml-event-agents">In omega-ml, an <strong>EventAgent</strong> is a persistent, stateful agentic system that coordinates LLM inference,
+tool execution, inter-agent communication, and human-in-the-loop handoffs. Unlike simple conversational
+assistants, event agents maintain a <strong>state machine</strong> that survives across invocations, tracking pending
+actions, deferred responses, and full conversation history.</p>
+<section id="agent-as-a-state-machine">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Agent as a State Machine</a><a class="headerlink" href="#agent-as-a-state-machine" title="Link to this heading">¶</a></h2>
+<p>An event agent operates on a <strong>state machine</strong> with the following states:</p>
+<table class="docutils align-default" id="id1">
+<caption><span class="caption-text">Agent Lifecycle States</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 75.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>State</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">inception</span></code></p></td>
+<td><p>Initial state; the agent has not yet processed any prompt.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">processing</span></code></p></td>
+<td><p>The agent is actively calling the model for completion.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">awaiting</span></code></p></td>
+<td><p>The agent has issued deferred actions (tool calls, sub-agent invocations, or human requests)
+and is waiting for responses.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">done</span></code></p></td>
+<td><p>All actions are resolved and the agent has a final output.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">terminated</span></code></p></td>
+<td><p>The agent session has been cleaned up.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Each agent is identified by a unique <code class="docutils literal notranslate"><span class="pre">sessionid</span></code> and may optionally carry a user-assigned <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p>
+</section>
+<section id="configuration-parameters">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Configuration Parameters</a><a class="headerlink" href="#configuration-parameters" title="Link to this heading">¶</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">EventAgent</span></code> is initialized with the following parameters:</p>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">EventAgent Configuration</span><a class="headerlink" href="#id2" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 80.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">name</span></code></p></td>
+<td><p>Optional user-provided name; defaults to a UUID hex string.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sessionid</span></code></p></td>
+<td><p>Optional session identifier; auto-generated if not provided.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">model</span></code></p></td>
+<td><p>The registered LLM model (e.g., <code class="docutils literal notranslate"><span class="pre">'llm'</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">context</span></code></p></td>
+<td><p>An optional dictionary of extra context carried across invocations.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tracking</span></code></p></td>
+<td><p>An <code class="docutils literal notranslate"><span class="pre">OmegaSimpleTracker</span></code> instance for persistence; auto-created from
+<code class="docutils literal notranslate"><span class="pre">om.runtime.experiment(self.name)</span></code> if omitted.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">memory</span></code></p></td>
+<td><p>Name of the episode memory dataset; defaults to the agent <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="core-lifecycle">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Core Lifecycle</a><a class="headerlink" href="#core-lifecycle" title="Link to this heading">¶</a></h2>
+<section id="initialization">
+<h3>1. Initialization<a class="headerlink" href="#initialization" title="Link to this heading">¶</a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">initialize()</span></code> method sets up the agent’s internal state dictionary:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span> <span class="ow">or</span> <span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="ow">or</span> <span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">context</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">'id'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">,</span>
+        <span class="s1">'name'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+        <span class="s1">'model'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span>
+        <span class="s1">'memory'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">memory</span><span class="p">,</span>
+        <span class="s1">'state'</span><span class="p">:</span> <span class="s1">'inception'</span><span class="p">,</span>
+        <span class="s1">'history'</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s1">'actions'</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s1">'inputs'</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s1">'response'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">load</span><span class="p">()</span> <span class="k">if</span> <span class="n">load</span> <span class="k">else</span> <span class="kc">None</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">context</span></code> dictionary carries all agent state and is persisted to the tracking store after
+every state change via the <code class="docutils literal notranslate"><span class="pre">save()</span></code> method.</p>
+</section>
+<section id="loading-resources">
+<h3>2. Loading Resources<a class="headerlink" href="#loading-resources" title="Link to this heading">¶</a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">load()</span></code> method resolves the underlying <code class="docutils literal notranslate"><span class="pre">ConversationModel</span></code>, sets up <strong>EpisodeMemory</strong>,
+and registers built-in <strong>handoff tools</strong>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">omega</span><span class="o">-</span><span class="n">ml</span> <span class="k">as</span> <span class="n">om</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tracking</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tracking</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">runtime</span><span class="o">.</span><span class="n">experiment</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+    <span class="c1"># restore context from tracking if this is a resumed session</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tracking</span><span class="o">.</span><span class="n">data</span><span class="p">(</span><span class="n">event</span><span class="o">=</span><span class="s1">'agent:session'</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">context</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s1">'value'</span><span class="p">]</span> <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">empty</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span>
+    <span class="c1"># load the model and register handoff tools</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">data_store</span><span class="o">=</span><span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handoff_to_agent</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handoff_to_human</span><span class="p">)</span>
+    <span class="c1"># set up episode memory</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_memory</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">'memory'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_memory</span> <span class="o">=</span> <span class="n">EpisodeMemory</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'memory'</span><span class="p">),</span>
+                                     <span class="n">data_store</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">data_store</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_memory</span><span class="o">.</span><span class="n">memory_tool</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Three built-in tools are <strong>always</strong> registered on the model:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">handoff_to_agent(agent,</span> <span class="pre">prompt)</span></code> – delegates to a sub-agent.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">handoff_to_human(prompt)</span></code> – hands off to a human operator.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">memory_tool(op,</span> <span class="pre">scope,</span> <span class="pre">title,</span> <span class="pre">item,</span> <span class="pre">tags)</span></code> – add, get, list, or wipe remembered facts
+via <code class="docutils literal notranslate"><span class="pre">EpisodeMemory</span></code>.</p></li>
+</ul>
+</section>
+<section id="invoking-the-agent">
+<h3>3. Invoking the Agent<a class="headerlink" href="#invoking-the-agent" title="Link to this heading">¶</a></h3>
+<p>The entry point is <code class="docutils literal notranslate"><span class="pre">invoke()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">invoke</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">sessionid</span><span class="o">=</span><span class="n">conversation_id</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span> <span class="ow">in</span> <span class="s1">'awaiting'</span><span class="p">:</span>
+        <span class="c1"># resume from a previous awaiting state</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">handle_deferred_actions</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">action</span><span class="p">,</span> <span class="n">response</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">iter_responses</span><span class="p">():</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">invoke_one</span><span class="p">(</span><span class="n">response</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">update_action_state</span><span class="p">(</span><span class="n">action</span><span class="p">,</span> <span class="s1">'processed'</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'inception'</span><span class="p">:</span>
+        <span class="c1"># fresh start with system prompt prepended</span>
+        <span class="n">system_prompt</span> <span class="o">=</span> <span class="n">dedent</span><span class="p">(</span><span class="s1">'''</span>
+<span class="s1">        you are an agentic AI assistant</span>
+<span class="s1">        '''</span><span class="p">)</span>
+        <span class="n">prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">system_prompt</span><span class="si">}</span><span class="se">\n\n</span><span class="si">{</span><span class="n">prompt</span><span class="si">}</span><span class="s1">'</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">invoke_one</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">invoke_one</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">message</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">raw</span> <span class="k">else</span> <span class="n">message</span>
+</pre></div>
+</div>
+<p>The method branches on the current state:</p>
+<ul class="simple">
+<li><p><strong>``inception``</strong> – prepends a system prompt and makes the first model call.</p></li>
+<li><p><strong>``awaiting``</strong> – resolves pending deferred actions (tool calls or sub-agent invocations),
+feeds the responses back into the model, and continues processing.</p></li>
+<li><p><strong>other</strong> – makes a standard model call.</p></li>
+</ul>
+</section>
+<section id="processing-a-single-model-call">
+<h3>4. Processing a Single Model Call<a class="headerlink" href="#processing-a-single-model-call" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">invoke_one()</span></code> sends a prompt to the model and processes the response:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">invoke_one</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'processing'</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'conversation_id'</span><span class="p">]</span> <span class="o">=</span> <span class="n">conversation_id</span>
+    <span class="n">resp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">complete</span><span class="p">(</span><span class="n">prompt</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="n">conversation_id</span><span class="p">,</span>
+                                <span class="n">raw</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">use_tools</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="n">resp</span><span class="p">[</span><span class="s1">'choices'</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s1">'message'</span><span class="p">]</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'history'</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s1">'input'</span><span class="p">:</span> <span class="n">prompt</span><span class="p">,</span> <span class="s1">'response'</span><span class="p">:</span> <span class="n">message</span><span class="p">})</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'response'</span><span class="p">]</span> <span class="o">=</span> <span class="n">message</span>
+
+    <span class="n">tool_calls</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'tool_calls'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tool_calls</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">toolcall</span> <span class="ow">in</span> <span class="n">tool_calls</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">handoff_to_tool</span><span class="p">(</span><span class="n">toolcall</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'done'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s1">'final_output'</span><span class="p">]</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'content'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">resp</span> <span class="k">if</span> <span class="n">raw</span> <span class="k">else</span> <span class="n">message</span>
+</pre></div>
+</div>
+<p>If the model returns <strong>tool calls</strong>, each triggers <code class="docutils literal notranslate"><span class="pre">handoff_to_tool()</span></code>, which creates a
+<strong>deferred action</strong> of type <code class="docutils literal notranslate"><span class="pre">tool:call</span></code>. Otherwise, the state is set to <code class="docutils literal notranslate"><span class="pre">done</span></code>.</p>
+</section>
+</section>
+<section id="deferred-actions">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Deferred Actions</a><a class="headerlink" href="#deferred-actions" title="Link to this heading">¶</a></h2>
+<p>Deferred actions are the core mechanism by which an event agent stalls for external input
+(tool results, sub-agent responses, or human input) and resumes later.</p>
+<p>An action record has the following structure:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">action</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s1">'op'</span><span class="p">:</span> <span class="s1">'tool:call'</span><span class="p">,</span>       <span class="c1"># or 'agent:invoke' or 'human:ask'</span>
+    <span class="s1">'sessionid'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">,</span>
+    <span class="s1">'actionid'</span><span class="p">:</span> <span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">,</span>
+    <span class="s1">'state'</span><span class="p">:</span> <span class="s1">'pending'</span><span class="p">,</span>      <span class="c1"># 'pending' | 'responded' | 'processed' | 'terminated'</span>
+    <span class="s1">'params'</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">},</span>         <span class="c1"># tool call dict or sub-agent parameters</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Actions are created through the following handoff methods:</p>
+<section id="tool-handoff">
+<h3>1. <strong>Tool Handoff</strong><a class="headerlink" href="#tool-handoff" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">handoff_to_tool</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">toolcall</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">add_deferred_action</span><span class="p">(</span><span class="s1">'tool:call'</span><span class="p">,</span> <span class="n">toolcall</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"awaiting tool response"</span>
+</pre></div>
+</div>
+</section>
+<section id="sub-agent-handoff">
+<h3>2. <strong>Sub-Agent Handoff</strong><a class="headerlink" href="#sub-agent-handoff" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">handoff_to_agent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">agent</span><span class="p">,</span> <span class="n">prompt</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">add_deferred_action</span><span class="p">(</span><span class="s1">'agent:invoke'</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">,</span> <span class="n">prompt</span><span class="o">=</span><span class="n">prompt</span><span class="p">))</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"waiting </span><span class="si">{</span><span class="n">agent</span><span class="si">}</span><span class="s2"> agent response"</span>
+</pre></div>
+</div>
+<p>This launches a new <code class="docutils literal notranslate"><span class="pre">EventAgent(name=params.get('name'),</span> <span class="pre">model=self.model)</span></code> and calls
+<code class="docutils literal notranslate"><span class="pre">subagent.invoke(params.get('prompt'))</span></code>, then feeds the result back as a deferred response.</p>
+</section>
+<section id="human-handoff">
+<h3>3. <strong>Human Handoff</strong><a class="headerlink" href="#human-handoff" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">handoff_to_human</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">add_deferred_action</span><span class="p">(</span><span class="s1">'human:ask'</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">prompt</span><span class="o">=</span><span class="n">prompt</span><span class="p">))</span>
+    <span class="k">return</span> <span class="s2">"awaiting human response"</span>
+</pre></div>
+</div>
+<p>Currently a stub; in practice the <code class="docutils literal notranslate"><span class="pre">human:ask</span></code> action must be handled externally
+(e.g., by a UI or worker) and the response injected via <code class="docutils literal notranslate"><span class="pre">add_deferred_response()</span></code>.</p>
+</section>
+<section id="resolving-actions">
+<h3>Resolving Actions<a class="headerlink" href="#resolving-actions" title="Link to this heading">¶</a></h3>
+<p>When the agent is re-inoked with <code class="docutils literal notranslate"><span class="pre">state='awaiting'</span></code>, the <code class="docutils literal notranslate"><span class="pre">handle_deferred_actions()</span></code> method
+processes all pending actions:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">handle_deferred_actions</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">action</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">iter_actions</span><span class="p">(</span><span class="n">pending</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">op</span> <span class="o">=</span> <span class="n">action</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'op'</span><span class="p">)</span>
+        <span class="n">params</span> <span class="o">=</span> <span class="n">action</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'params'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s1">'tool:call'</span><span class="p">:</span>
+            <span class="n">results</span><span class="p">,</span> <span class="n">tool_prompts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">_call_tools</span><span class="p">([</span><span class="n">params</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">prompt</span> <span class="ow">in</span> <span class="n">tool_prompts</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">add_deferred_response</span><span class="p">(</span><span class="n">action</span><span class="p">,</span> <span class="n">prompt</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">op</span> <span class="o">==</span> <span class="s1">'agent:invoke'</span><span class="p">:</span>
+            <span class="n">subagent</span> <span class="o">=</span> <span class="n">EventAgent</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'name'</span><span class="p">),</span> <span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">)</span>
+            <span class="n">message</span> <span class="o">=</span> <span class="n">subagent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'prompt'</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">add_deferred_response</span><span class="p">(</span>
+                <span class="n">action</span><span class="p">,</span>
+                <span class="p">{</span><span class="s1">'role'</span><span class="p">:</span> <span class="s1">'user'</span><span class="p">,</span>
+                 <span class="s1">'content'</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'agent:</span><span class="si">{</span><span class="n">subagent</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> response:'</span> <span class="o">+</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'content'</span><span class="p">)}</span>
+            <span class="p">)</span>
+        <span class="c1"># human:ask -- handled externally</span>
+</pre></div>
+</div>
+<p>Each completed action generates a <strong>deferred response</strong> via <code class="docutils literal notranslate"><span class="pre">add_deferred_response()</span></code>, which
+stores the <code class="docutils literal notranslate"><span class="pre">(action,</span> <span class="pre">response)</span></code> pair and sets the agent state back to <code class="docutils literal notranslate"><span class="pre">awaiting</span></code> so that
+<code class="docutils literal notranslate"><span class="pre">invoke()</span></code> can continue processing with <code class="docutils literal notranslate"><span class="pre">iter_responses()</span></code>.</p>
+</section>
+</section>
+<section id="episode-memory">
+<h2><a class="toc-backref" href="#id8" role="doc-backlink">Episode Memory</a><a class="headerlink" href="#episode-memory" title="Link to this heading">¶</a></h2>
+<p>Each agent is equipped with an <code class="docutils literal notranslate"><span class="pre">EpisodeMemory</span></code> instance that provides a persistent tool for
+storing and retrieving factual knowledge. The memory tool is registered automatically on the
+model and supports four operations:</p>
+<table class="docutils align-default" id="id3">
+<caption><span class="caption-text">EpisodeMemory Operations</span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 15.0%" />
+<col style="width: 85.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">add</span></code></p></td>
+<td><p>Store a fact with scope (<code class="docutils literal notranslate"><span class="pre">'sessionid'</span></code> or <code class="docutils literal notranslate"><span class="pre">'agent'</span></code>), a title, the item text, and optional tags.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get</span></code></p></td>
+<td><p>Retrieve items filtered by scope, title substring, or tags.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">list</span></code></p></td>
+<td><p>List all matching entries with scope, title, and tags.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wipe</span></code></p></td>
+<td><p>Delete entries by scope/title/tags.</p></td>
+</tr>
+</tbody>
+</table>
+<p>The memory tool signature is:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">memory_tool</span><span class="p">(</span><span class="n">op</span><span class="o">=</span><span class="s1">'add'</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s1">'sessionid'</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s1">'meeting notes'</span><span class="p">,</span>
+            <span class="n">item</span><span class="o">=</span><span class="s1">'The deadline is Friday.'</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s1">'deadline'</span><span class="p">,</span><span class="s1">'meeting'</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Memory items are scoped either to the <strong>current session</strong> (<code class="docutils literal notranslate"><span class="pre">'sessionid'</span></code>) or to the <strong>agent</strong>
+across sessions (<code class="docutils literal notranslate"><span class="pre">'agent'</span></code>).</p>
+</section>
+<section id="session-persistence">
+<h2><a class="toc-backref" href="#id9" role="doc-backlink">Session Persistence</a><a class="headerlink" href="#session-persistence" title="Link to this heading">¶</a></h2>
+<p>All agent state is persisted to omega-ml’s <strong>tracking</strong> store after every state transition:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">tracking</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tracking</span><span class="o">.</span><span class="n">log_event</span><span class="p">(</span><span class="s1">'agent:session'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sessionid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The tracking record uses <code class="docutils literal notranslate"><span class="pre">event='agent:session'</span></code> and <code class="docutils literal notranslate"><span class="pre">key=self.sessionid</span></code>. When an agent is
+re-loaded with the same <code class="docutils literal notranslate"><span class="pre">sessionid</span></code>, the last tracked context is restored, enabling the agent
+to pick up exactly where it left off.</p>
+<section id="listing-sessions">
+<h3>Listing Sessions<a class="headerlink" href="#listing-sessions" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">sessions()</span></code> returns all tracked sessions for the agent:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">sessions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tracking</span><span class="o">.</span><span class="n">data</span><span class="p">(</span><span class="n">event</span><span class="o">=</span><span class="s1">'agent:session'</span><span class="p">,</span> <span class="n">run</span><span class="o">=</span><span class="s1">'*'</span><span class="p">)</span>
+    <span class="n">agents</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">EventAgent</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">sessionid</span><span class="o">=</span><span class="n">sid</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="n">load</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">sid</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s1">'key'</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">data</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="s1">'records'</span><span class="p">)</span> <span class="k">if</span> <span class="n">raw</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="background-processing">
+<h2><a class="toc-backref" href="#id10" role="doc-backlink">Background Processing</a><a class="headerlink" href="#background-processing" title="Link to this heading">¶</a></h2>
+<p>For fully autonomous agents, omega-ml provides a utility function <code class="docutils literal notranslate"><span class="pre">process_pending_agents()</span></code>
+that iterates over in-memory sessions, resolves <code class="docutils literal notranslate"><span class="pre">human:ask</span></code> prompts via <code class="docutils literal notranslate"><span class="pre">input()</span></code>, and
+continues execution until all agents reach <code class="docutils literal notranslate"><span class="pre">'done'</span></code> or <code class="docutils literal notranslate"><span class="pre">'terminated'</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">process_pending_agents</span><span class="p">():</span>
+    <span class="k">for</span> <span class="n">sessionid</span><span class="p">,</span> <span class="n">context</span> <span class="ow">in</span> <span class="n">AGENT_SESSIONS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">context</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'awaiting'</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">op</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">request</span> <span class="ow">in</span> <span class="n">context</span><span class="p">[</span><span class="s1">'actions'</span><span class="p">]:</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s1">'? '</span><span class="p">)</span>  <span class="c1"># human input</span>
+                <span class="n">context</span><span class="p">[</span><span class="s1">'inputs'</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+            <span class="n">context</span><span class="p">[</span><span class="s1">'actions'</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">agent</span> <span class="o">=</span> <span class="n">EventAgent</span><span class="p">(</span><span class="n">sessionid</span><span class="p">)</span>
+        <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="s1">'continue'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">context</span><span class="p">[</span><span class="s1">'state'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'terminated'</span><span class="p">:</span>
+            <span class="k">continue</span>
+</pre></div>
+</div>
+<p>In production this function is typically replaced by a scheduled task or message queue
+consumer.</p>
+</section>
+<section id="typical-usage-pattern">
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">Typical Usage Pattern</a><a class="headerlink" href="#typical-usage-pattern" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">omegaml</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">om</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">omegaml.backends.genai.eventagent</span><span class="w"> </span><span class="kn">import</span> <span class="n">EventAgent</span>
+
+<span class="c1"># 1. Register an LLM model</span>
+<span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="s1">'openai+https://YOUR_APIKEY@openrouter.ai/api/v1;model=qwen3.6'</span><span class="p">,</span> <span class="s1">'myllm'</span><span class="p">)</span>
+
+<span class="c1"># 2. Define a custom tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">weather</span><span class="p">(</span><span class="n">city</span><span class="p">:</span><span class="nb">str</span><span class="p">):</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"The weather in </span><span class="si">{</span><span class="n">city</span><span class="si">}</span><span class="s2"> is 22°C and sunny."</span>
+
+<span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">weather</span><span class="p">,</span> <span class="s1">'tools/weather'</span><span class="p">)</span>
+
+<span class="c1"># 3. Create and invoke the event agent</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">EventAgent</span><span class="p">(</span><span class="s1">'advisory'</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s1">'myllm'</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="s1">'tools/weather'</span><span class="p">])</span>
+<span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="s1">'agents/advisory'</span><span class="p">)</span>
+
+<span class="c1"># First invocation -- agent processes the prompt</span>
+<span class="n">agent</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'agents/advisory'</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="s1">'What is the weather in Paris? Remember this fact.'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+
+<span class="c1"># Second invocation -- agent resumes and processes tool call and sends response to model</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="s1">'What was the weather in Paris?'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">'content'</span><span class="p">])</span>
+
+<span class="c1"># Third invocation -- agent resumes and processes tool call and sends response to model</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="s1">'What was the weather in Paris?'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">'content'</span><span class="p">])</span>
+
+<span class="c1"># List all sessions</span>
+<span class="n">sessions</span> <span class="o">=</span> <span class="n">agent</span><span class="o">.</span><span class="n">sessions</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">sessions</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="state-transition-diagram">
+<h2><a class="toc-backref" href="#id12" role="doc-backlink">State Transition Diagram</a><a class="headerlink" href="#state-transition-diagram" title="Link to this heading">¶</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">inception</span>
+   <span class="o">|</span>
+   <span class="o">|</span>  <span class="n">invoke</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>
+   <span class="n">v</span>
+<span class="n">processing</span>  <span class="o">&lt;------</span>  <span class="n">awaiting</span>
+   <span class="o">|</span>      <span class="p">(</span><span class="n">model</span> <span class="n">returns</span> <span class="n">tool</span> <span class="n">calls</span><span class="p">)</span> <span class="o">^</span>
+   <span class="o">|</span>   <span class="o">|</span>                             <span class="o">|</span>
+   <span class="n">v</span>   <span class="o">|</span>                             <span class="o">|</span>
+<span class="n">done</span>   <span class="o">|</span>  <span class="n">handle_deferred_actions</span><span class="p">()</span>  <span class="o">|</span>
+       <span class="o">|</span>  <span class="p">(</span><span class="n">tool</span><span class="o">/</span><span class="n">agent</span><span class="o">/</span><span class="n">human</span> <span class="n">resolve</span><span class="p">)</span> <span class="o">|</span>
+       <span class="o">+-----------------------------+</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><dl class="simple">
+<dt>Arrows from <strong>awaiting</strong> back to <strong>processing</strong> represent the <code class="docutils literal notranslate"><span class="pre">invoke('continue')</span></code> and</dt><dd><p><code class="docutils literal notranslate"><span class="pre">handle_deferred_actions()</span></code> cycle.</p>
+</dd>
+</dl>
+</li>
+<li><p>Once <strong>done</strong>, the agent stores <code class="docutils literal notranslate"><span class="pre">final_output</span></code> and no further action is pending.</p></li>
+</ul>
+</section>
+<section id="relationship-to-assistants">
+<h2><a class="toc-backref" href="#id13" role="doc-backlink">Relationship to Assistants</a><a class="headerlink" href="#relationship-to-assistants" title="Link to this heading">¶</a></h2>
+<p>Event agents are a <strong>superset</strong> of the <code class="docutils literal notranslate"><span class="pre">Assistant</span></code> class:</p>
+<ul class="simple">
+<li><p><strong>Assistant</strong> – simple conversational wrapper with RAG and tool support; single-turn or
+short multi-turn conversations with no persistent action queue.</p></li>
+<li><p><strong>EventAgent</strong> – full agentic system with a persistent state machine, deferred action queue,
+inter-agent delegation, human handoff, and cross-session memory via <code class="docutils literal notranslate"><span class="pre">EpisodeMemory</span></code>.</p></li>
+</ul>
+<p>Use <code class="docutils literal notranslate"><span class="pre">Assistant</span></code> for chat-style bots; use <code class="docutils literal notranslate"><span class="pre">EventAgent</span></code> for multi-step agentic workflows that
+require tool execution, sub-agent delegation, or human-in-the-loop coordination.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="assistants.html" class="btn btn-neutral float-left" title="Assistants" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../classicml/index.html" class="btn btn-neutral float-right" title="Classic ML" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025 (c) omegaml.io by one2seven GmbH.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+
+      </div>
+    </section>
+  </div>
+  <!-- version plugin for rtd template without sidebar -->
+<div class="rst-versions" data-toggle="rst-versions" role="note" aria-label="versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    <span class="fa fa-book"> Other Versions</span>
+    v: latest
+    <span class="fa fa-caret-down"></span>
+  </span>
+  <div class="rst-other-versions">
+    <dl>
+      <dt>Tags</dt>
+      <dd><a href="../../../0.11.3/index.html" class="version-ref-0.11.3">0.11.3</a></dd>
+      <dd><a href="../../../0.11.4/index.html" class="version-ref-0.11.4">0.11.4</a></dd>
+      <dd><a href="../../../0.12.0/index.html" class="version-ref-0.12.0">0.12.0</a></dd>
+      <dd><a href="../../../0.13.0/index.html" class="version-ref-0.13.0">0.13.0</a></dd>
+      <dd><a href="../../../0.13.2/index.html" class="version-ref-0.13.2">0.13.2</a></dd>
+      <dd><a href="../../../0.13.4/index.html" class="version-ref-0.13.4">0.13.4</a></dd>
+      <dd><a href="../../../0.13.5/index.html" class="version-ref-0.13.5">0.13.5</a></dd>
+      <dd><a href="../../../0.13.6/index.html" class="version-ref-0.13.6">0.13.6</a></dd>
+      <dd><a href="../../../0.13.7/index.html" class="version-ref-0.13.7">0.13.7</a></dd>
+      <dd><a href="../../../0.14.0/index.html" class="version-ref-0.14.0">0.14.0</a></dd>
+      <dd><a href="../../../0.15.1/index.html" class="version-ref-0.15.1">0.15.1</a></dd>
+      <dd><a href="../../../0.15.2/index.html" class="version-ref-0.15.2">0.15.2</a></dd>
+      <dd><a href="agents.html" class="version-ref-latest">latest</a></dd>
+      <dd><a href="../../../release/0.15.3/index.html" class="version-ref-release/0.15.3">0.15.3</a></dd>
+      <dd><a href="../../../release/0.15.5/index.html" class="version-ref-release/0.15.5">0.15.5</a></dd>
+      <dd><a href="../../../release/0.16.0/index.html" class="version-ref-release/0.16.0">0.16.0</a></dd>
+      <dd><a href="../../../release/0.16.1/index.html" class="version-ref-release/0.16.1">0.16.1</a></dd>
+      <dd><a href="../../../release/0.16.2/index.html" class="version-ref-release/0.16.2">0.16.2</a></dd>
+      <dd><a href="../../../release/0.16.3/index.html" class="version-ref-release/0.16.3">0.16.3</a></dd>
+      <dd><a href="../../../release/0.16.4/index.html" class="version-ref-release/0.16.4">0.16.4</a></dd>
+      <dd><a href="../../../release/0.17.0/index.html" class="version-ref-release/0.17.0">0.17.0</a></dd>
+      <dd><a href="../../../release/0.18.0/index.html" class="version-ref-release/0.18.0">0.18.0</a></dd>
+      <dd><a href="../../../release/0.18.1/index.html" class="version-ref-release/0.18.1">0.18.1</a></dd>
+      <dd><a href="../../../release/0.4/index.html" class="version-ref-release/0.4">0.4</a></dd>
+      <dd><a href="../../../release/0.5/index.html" class="version-ref-release/0.5">0.5</a></dd>
+      <dd><a href="../../../release/0.9/index.html" class="version-ref-release/0.9">0.9</a></dd>
+      <dd><a href="../../../stable/index.html" class="version-ref-stable">stable</a></dd>
+    </dl>
+    <dl>
+      <dt>Branches</dt>
+      <dd><a href="../../../master/index.html">master</a></dd>
+    </dl>
+  </div>
+</div><script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

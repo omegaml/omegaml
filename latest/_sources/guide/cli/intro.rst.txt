@@ -31,7 +31,7 @@ Getting help
 
 The cli provides built-in help
 
-.. code:: bash
+.. code::
 
     $ om help
     Usage: om <command> [<action>] [<args>...] [options]

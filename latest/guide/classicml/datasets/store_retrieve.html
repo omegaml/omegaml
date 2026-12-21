@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Storing and retrieving data &mdash; omega-ml 0.18.2-dev1 documentation</title>
+  <title>Storing and retrieving data &mdash; omega-ml 0.18.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=7ca4e891" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7a80b789"></script>
+      <script src="../../../_static/documentation_options.js?v=1e56ff10"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -121,13 +121,23 @@
              
   <section id="storing-and-retrieving-data">
 <h1>Storing and retrieving data<a class="headerlink" href="#storing-and-retrieving-data" title="Link to this heading">¶</a></h1>
+<nav class="contents local" id="contents">
+<ul class="simple">
+<li><p><a class="reference internal" href="#native-python-objects" id="id1">Native Python objects</a></p></li>
+<li><p><a class="reference internal" href="#pandas-dataframes-series" id="id2">Pandas DataFrames, Series</a></p></li>
+<li><p><a class="reference internal" href="#using-and-ensuring-dataset-indexes" id="id3">Using and Ensuring Dataset Indexes</a></p></li>
+<li><p><a class="reference internal" href="#storing-and-retrieving-files" id="id4">Storing and retrieving files</a></p></li>
+<li><p><a class="reference internal" href="#external-sources" id="id5">External Sources</a></p></li>
+<li><p><a class="reference internal" href="#accessing-dbms-via-sql" id="id6">Accessing DBMS via SQL</a></p></li>
+</ul>
+</nav>
 <p><code class="code docutils literal notranslate"><span class="pre">om.datasets.</span></code> provides two simple APIs to store and retrieve data:</p>
 <ul class="simple">
 <li><p><code class="code docutils literal notranslate"><span class="pre">om.datasets.put(object,</span> <span class="pre">'name')</span></code></p></li>
 <li><p><code class="code docutils literal notranslate"><span class="pre">om.datasets.get('name')</span></code></p></li>
 </ul>
 <section id="native-python-objects">
-<h2>Native Python objects<a class="headerlink" href="#native-python-objects" title="Link to this heading">¶</a></h2>
+<h2><a class="toc-backref" href="#id1" role="doc-backlink">Native Python objects</a><a class="headerlink" href="#native-python-objects" title="Link to this heading">¶</a></h2>
 <p>Any Python native <code class="code docutils literal notranslate"><span class="pre">list</span></code> or <code class="code docutils literal notranslate"><span class="pre">dict</span></code> object can be stored and
 read back directly:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">myvar</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'data'</span><span class="p">]</span>
@@ -158,7 +168,7 @@ append an existing collection with new documents.</p>
 </div>
 </section>
 <section id="pandas-dataframes-series">
-<h2>Pandas DataFrames, Series<a class="headerlink" href="#pandas-dataframes-series" title="Link to this heading">¶</a></h2>
+<h2><a class="toc-backref" href="#id2" role="doc-backlink">Pandas DataFrames, Series</a><a class="headerlink" href="#pandas-dataframes-series" title="Link to this heading">¶</a></h2>
 <p>Pandas Dataframes are stored in much the same way. Note however that DataFrames
 provide additional support on querying, as shown in the next section</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -180,8 +190,94 @@ provide additional support on querying, as shown in the next section</p>
 </pre></div>
 </div>
 </section>
+<section id="using-and-ensuring-dataset-indexes">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Using and Ensuring Dataset Indexes</a><a class="headerlink" href="#using-and-ensuring-dataset-indexes" title="Link to this heading">¶</a></h2>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 0.18.1.</span></p>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">DatasetIndexesMixin</span></code> lets you declare MongoDB indexes for an omegaMML
+dataset, inspect them, and enforce their existence on the underlying collection.</p>
+<section id="declare-indexes">
+<h3>Declare indexes<a class="headerlink" href="#declare-indexes" title="Link to this heading">¶</a></h3>
+<p>Use <code class="xref py py-meth docutils literal notranslate"><span class="pre">link_indexes()</span></code> to
+record index specifications in a dataset’s metadata.  Three input forms are
+supported:</p>
+<ul class="simple">
+<li><p><strong>String</strong> — comma-separated <code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code> tokens</p></li>
+<li><p><strong>Dict</strong> — <code class="docutils literal notranslate"><span class="pre">{field:</span> <span class="pre">sort_order}</span></code> where <code class="docutils literal notranslate"><span class="pre">sort_order</span></code> is a
+<code class="docutils literal notranslate"><span class="pre">pymongo</span></code> constant (<code class="docutils literal notranslate"><span class="pre">ASCENDING</span></code>, <code class="docutils literal notranslate"><span class="pre">DESCENDING</span></code>, <code class="docutils literal notranslate"><span class="pre">GEO2D</span></code>, etc.)</p></li>
+<li><p><strong>List of dicts</strong> — multiple independent indexes in one call</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">omegaml</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">om</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pymongo</span>
+
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">link_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">,</span> <span class="s1">'+date,-price'</span><span class="p">)</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">link_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'price'</span><span class="p">:</span> <span class="n">pymongo</span><span class="o">.</span><span class="n">DESCENDING</span><span class="p">})</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">link_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">,</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s1">'fieldA'</span><span class="p">:</span> <span class="n">pymongo</span><span class="o">.</span><span class="n">ASCENDING</span><span class="p">},</span>
+    <span class="p">{</span><span class="s1">'fieldB'</span><span class="p">:</span> <span class="n">pymongo</span><span class="o">.</span><span class="n">DESCENDING</span><span class="p">,</span> <span class="s1">'fieldC'</span><span class="p">:</span> <span class="n">pymongo</span><span class="o">.</span><span class="n">ASCENDING</span><span class="p">},</span>
+<span class="p">])</span>
+</pre></div>
+</div>
+</section>
+<section id="enforce-indexes">
+<h3>Enforce indexes<a class="headerlink" href="#enforce-indexes" title="Link to this heading">¶</a></h3>
+<p>After indexes are declared, call
+<code class="xref py py-meth docutils literal notranslate"><span class="pre">ensure_indexes()</span></code> to
+create them on the MongoDB collection:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Use specs stored in metadata</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">ensure_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">)</span>
+
+<span class="c1"># Use an inline spec (metadata is unchanged)</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">ensure_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'price'</span><span class="p">:</span> <span class="n">pymongo</span><span class="o">.</span><span class="n">DESCENDING</span><span class="p">})</span>
+
+<span class="c1"># Replace existing indexes when ``replace=True``</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">ensure_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">,</span> <span class="s1">'+date,-price'</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="inspect-and-remove-indexes">
+<h3>Inspect and remove indexes<a class="headerlink" href="#inspect-and-remove-indexes" title="Link to this heading">¶</a></h3>
+<p>List every index on a dataset collection:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">index_map</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">list_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">)</span>
+<span class="c1"># {'_id': '_id_', 'date_price': '+date,-price'}</span>
+</pre></div>
+</div>
+<p>Drop one or all non-default indexes:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">drop_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">,</span> <span class="s1">'date_price'</span><span class="p">)</span>   <span class="c1"># single index</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">drop_indexes</span><span class="p">(</span><span class="s1">'mydata'</span><span class="p">)</span>                  <span class="c1"># all non-``_id`` indexes</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="storing-and-retrieving-files">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">Storing and retrieving files</a><a class="headerlink" href="#storing-and-retrieving-files" title="Link to this heading">¶</a></h2>
+<p>Files can be stored and retrieved natively in several ways :</p>
+<ol class="arabic">
+<li><p>Use a Python file-like object as input and output:</p>
+<blockquote>
+<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># .put() will call file_in.read()</span>
+<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s1">'myfile.bin'</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span> <span class="k">as</span> <span class="n">file_in</span><span class="p">:</span>
+    <span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">file_in</span><span class="p">,</span> <span class="s1">'myfile.bin'</span><span class="p">)</span>
+
+<span class="c1"># .get() returns a file-like object</span>
+<span class="n">data</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'myfile.bin'</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+</pre></div>
+</div>
+</div></blockquote>
+</li>
+<li><p>Directly use a local path:</p>
+<blockquote>
+<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="s1">'myfile.bin'</span><span class="p">,</span> <span class="s1">'testfile'</span><span class="p">)</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'testfile'</span><span class="p">,</span> <span class="n">local</span><span class="o">=</span><span class="s1">'myfile.bin'</span><span class="p">)</span>
+</pre></div>
+</div>
+</div></blockquote>
+</li>
+</ol>
+</section>
 <section id="external-sources">
-<h2>External Sources<a class="headerlink" href="#external-sources" title="Link to this heading">¶</a></h2>
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">External Sources</a><a class="headerlink" href="#external-sources" title="Link to this heading">¶</a></h2>
 <p>Any Python tools can be used to retrieve data from external sources and ingest into omega-ml datasets.
 For example, you could use the Pandas’ library <code class="code docutils literal notranslate"><span class="pre">pd.read_csv</span></code> to read a remote csv file and insert
 it into <code class="code docutils literal notranslate"><span class="pre">om.datasets</span></code>:</p>
@@ -198,8 +294,8 @@ it into <code class="code docutils literal notranslate"><span class="pre">om.dat
 </div>
 <p>Alternatively, omega-ml provides a convenience function, <cite>om.datasets.read_csv</cite> to ingest data
 from a wide range sources (e.g. S3, HTTPS, SFTP, HDFS, Azure Blob, GCS, etc.).</p>
-<div class="highlight-pyton notranslate"><div class="highlight"><pre><span></span># retrieve the data and store in the example_data dataset
-om.datasets.read_csv('http://example.com/data.csv', 'example_data')
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># retrieve the data and store in the example_data dataset</span>
+<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s1">'http://example.com/data.csv'</span><span class="p">,</span> <span class="s1">'example_data'</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Similarly, <code class="code docutils literal notranslate"><span class="pre">om.datasets.to_csv</span></code> supports writing directly to remote locations:</p>
@@ -208,7 +304,7 @@ om.datasets.read_csv('http://example.com/data.csv', 'example_data')
 </div>
 </section>
 <section id="accessing-dbms-via-sql">
-<h2>Accessing DBMS via SQL<a class="headerlink" href="#accessing-dbms-via-sql" title="Link to this heading">¶</a></h2>
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Accessing DBMS via SQL</a><a class="headerlink" href="#accessing-dbms-via-sql" title="Link to this heading">¶</a></h2>
 <p>If the data resides in an SQL database, <cite>om.datasets</cite> can store the connection to the database:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># one time, e.g. one person in the team can set this up</span>
 <span class="n">mydb_cxs</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'mysql://user:pass@dbhost/db'</span>
@@ -249,32 +345,6 @@ store the data in table <code class="code docutils literal notranslate"><span cl
 </div>
 <p>Further possibilites include specifying variables for the connection string (e.g. userid, password) or
 the sql statement. Details see <a class="reference internal" href="../../../reference/datasets.html#omegaml.backends.sqlalchemy.SQLAlchemyBackend" title="omegaml.backends.sqlalchemy.SQLAlchemyBackend"><code class="xref py py-class docutils literal notranslate"><span class="pre">omegaml.backends.sqlalchemy.SQLAlchemyBackend</span></code></a></p>
-</section>
-<section id="storing-and-retrieving-files">
-<h2>Storing and retrieving files<a class="headerlink" href="#storing-and-retrieving-files" title="Link to this heading">¶</a></h2>
-<p>Files can be stored and retrieved natively in several ways :</p>
-<ol class="arabic">
-<li><p>Use a Python file-like object as input and output:</p>
-<blockquote>
-<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># .put() will call file_in.read()</span>
-<span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s1">'myfile.bin'</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span> <span class="k">as</span> <span class="n">file_in</span><span class="p">:</span>
-    <span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">file_in</span><span class="p">,</span> <span class="s1">'myfile.bin'</span><span class="p">)</span>
-
-<span class="c1"># .get() returns a file-like object</span>
-<span class="n">data</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'myfile.bin'</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
-</pre></div>
-</div>
-</div></blockquote>
-</li>
-<li><p>Directly use a local path:</p>
-<blockquote>
-<div><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="s1">'myfile.bin'</span><span class="p">,</span> <span class="s1">'testfile'</span><span class="p">)</span>
-<span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'testfile'</span><span class="p">,</span> <span class="n">local</span><span class="o">=</span><span class="s1">'myfile.bin'</span><span class="p">)</span>
-</pre></div>
-</div>
-</div></blockquote>
-</li>
-</ol>
 </section>
 </section>
 

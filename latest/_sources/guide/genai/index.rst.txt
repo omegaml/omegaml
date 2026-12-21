@@ -7,9 +7,12 @@ retrieval augmented generation (RAG), document embeddings, text generation and a
 .. versionadded:: 0.17.0
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+    :maxdepth: 2
+    :caption: Contents:
 
-   concepts
-   tutorial
+    concepts
+    tutorial
+    assistants
+    agents
+
 

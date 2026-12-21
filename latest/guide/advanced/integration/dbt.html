@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deploying dbt projects &mdash; omega-ml 0.18.2-dev1 documentation</title>
+  <title>Deploying dbt projects &mdash; omega-ml 0.18.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=7ca4e891" />
@@ -14,7 +14,7 @@
   
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7a80b789"></script>
+      <script src="../../../_static/documentation_options.js?v=1e56ff10"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -224,9 +224,9 @@ should look like this:</p>
 </pre></div>
 </div>
 <p>We also need a <cite>MANIFEST.in</cite> file to include the dbt project files (models, macros, etc.) in the package:</p>
-<div class="highlight-script notranslate"><div class="highlight"><pre><span></span># myproject/MANIFEST.in
-include *.in
-recursive-include myproject *
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># myproject/MANIFEST.in</span>
+include<span class="w"> </span>*.in
+recursive-include<span class="w"> </span>myproject<span class="w"> </span>*
 </pre></div>
 </div>
 </section>
@@ -250,20 +250,20 @@ parts:</p>
 <li><p>Generate and save the dbt docs, so it is available for later inspection or
 serving via omegaml’s apphub</p></li>
 </ol>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="c1"># cron: 0 0 * * 1</span>
-    <span class="c1"># comment: run every Monday at midnight</span>
-<span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="c1"># (1) import dbt project and prepare dbt profile</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">omegaml</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">om</span>
-    <span class="n">project</span> <span class="o">=</span> <span class="s1">'dbt/foo'</span>
-    <span class="n">dbt_mod</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">scripts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">project</span><span class="p">,</span> <span class="n">install</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="n">project_dir</span> <span class="o">=</span> <span class="n">dbt_mod</span><span class="o">.</span><span class="n">update_dbt_profile</span><span class="p">(</span><span class="n">om</span><span class="o">=</span><span class="n">om</span><span class="p">,</span> <span class="n">OMEGA_BUCKET</span><span class="o">=</span><span class="s1">'main'</span><span class="p">)</span>
-<span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="c1"># (2) run dbt project</span>
-    <span class="err">!</span><span class="n">dbt</span> <span class="n">run</span> <span class="o">--</span><span class="n">profiles</span><span class="o">-</span><span class="nb">dir</span> <span class="err">$</span><span class="n">project_dir</span> <span class="o">--</span><span class="n">project</span><span class="o">-</span><span class="nb">dir</span> <span class="err">$</span><span class="n">project_dir</span>
-<span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="c1"># (3) generate docs and save to om.datasets as dbt/&lt;project&gt;/report.zip</span>
-    <span class="c1"># generate docs</span>
-    <span class="err">!</span><span class="n">dbt</span> <span class="n">docs</span> <span class="n">generate</span> <span class="o">--</span><span class="n">profiles</span><span class="o">-</span><span class="nb">dir</span> <span class="err">$</span><span class="n">project_dir</span> <span class="o">--</span><span class="n">project</span><span class="o">-</span><span class="nb">dir</span> <span class="err">$</span><span class="n">project_dir</span> <span class="o">--</span><span class="n">target</span><span class="o">-</span><span class="n">path</span> <span class="n">report</span>
-    <span class="err">!</span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">zipfile</span> <span class="o">-</span><span class="n">c</span> <span class="n">report</span><span class="o">.</span><span class="n">zip</span> <span class="err">$</span><span class="n">project_dir</span><span class="o">/</span><span class="n">report</span>
-    <span class="err">!</span><span class="n">om</span> <span class="n">datasets</span> <span class="n">put</span> <span class="o">./</span><span class="n">report</span><span class="o">.</span><span class="n">zip</span> <span class="err">$</span><span class="n">project</span><span class="o">/</span><span class="n">report</span><span class="o">.</span><span class="n">zip</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>[1] # cron: 0 0 * * 1
+    # comment: run every Monday at midnight
+[2] # (1) import dbt project and prepare dbt profile
+    import omegaml as om
+    project = 'dbt/foo'
+    dbt_mod = om.scripts.get(project, install=True)
+    project_dir = dbt_mod.update_dbt_profile(om=om, OMEGA_BUCKET='main')
+[3] # (2) run dbt project
+    !dbt run --profiles-dir $project_dir --project-dir $project_dir
+[4] # (3) generate docs and save to om.datasets as dbt/&lt;project&gt;/report.zip
+    # generate docs
+    !dbt docs generate --profiles-dir $project_dir --project-dir $project_dir --target-path report
+    !python -m zipfile -c report.zip $project_dir/report
+    !om datasets put ./report.zip $project/report.zip
 </pre></div>
 </div>
 </section>

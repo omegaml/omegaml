@@ -1,0 +1,12 @@
+Release notes release/0.18.1
+============================
+
+Released 2026-12-15
+
+Changes
+~~~~~~~
+
+-  Merge pull request #630 from omegaml/build-release-0.18.1
+   `881acf9 <https://github.com/omegaml/omegaml/commit/881acf9>`__
+-  build: 0.18.1
+   `92db972 <https://github.com/omegaml/omegaml/commit/92db972>`__

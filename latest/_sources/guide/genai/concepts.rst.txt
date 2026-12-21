@@ -1,5 +1,5 @@
-Concepts in omega-ml Generative AI
-==================================
+Concepts in omega-ml for Generative AI
+======================================
 
 omega-ml's promise is to deliver complex AI workflows with minimal code. This is
 achieved by providing a set of components that can be easily combined to create
@@ -10,10 +10,10 @@ allowing users to mix and match according to requirements.
     :local:
     :depth: 1
 
-Generative AI model
--------------------
+Conversation model
+------------------
 
-A generative AI model is a type of AI model that can generate new content based on
+A conversation model is a type of AI model that can generate new content based on
 a given input, also known as a prompt. In omega-ml we can define a generative model
 by specifying the URL to a model provider, the model name, and the model type (embedding model,
 text or multi-modal model), and give these specifications a name to store in the model
@@ -28,52 +28,25 @@ pieces of text.
 In omega-ml both types of models are defined in the same way, namely by specifying the URL
 to a model provider, the model name, and the model type.
 
+.. versionchanged:: 0.18.1
+    Conversation models are the drop-in replacement to (generative AI) text models in previous
+    versions. Conversation models support multi-modal input and output (text, audio, speech, images),
+    and can work with a wide range of open source and commercial model providers and backends.
+
 Model Provider
 --------------
 
 A model provider is a service that hosts and serves AI models. omega-ml
 provides a transparent interface to various model providers, allowing users to easily switch
 between them without changing their code. This enables users to leverage the best models
-available for their specific use cases. Currently omega-ml supports the following model providers
-out of the box:
+available for their specific use cases.
 
-*Open Source*
+omega-ml supports any provider offering a OpenAI-compatible set of APIs, specifically /completions,
+/chat/completions, /embeddings, /audio/transcriptions, /audio/speech, /images/generations and
+/images/edit. Other APIs can be supported using a custom Python model.
 
-* vLLM - a high-performance, open-source model serving framework that supports
-  multiple backends, including Hugging Face and OpenAI models. vLLM is designed for
-  low-latency and high-throughput inference, making it ideal for real-time applications.
-
-* LocalAI - a local model serving framework that allows users to run models on their own
-  hardware. LocalAI is designed for users who want to have full control over their
-  models and data, and it supports a wide range of models, including those from
-  Hugging Face and OpenAI.
-
-* AnythingLLM - a local model serving framework that allows users to run models on their own
-  hardware. AnythingLLM is designed for users who want to have full control over their
-  models and data, and it supports a wide range of models, including those from
-  Hugging Face and OpenAI.
-
-* GPT4All - a local model serving framework that allows users to run models on their own
-  hardware. GPT4All is designed for users who want to have full control over their
-  models and data, and it supports a wide range of models, including those from
-  Hugging Face and OpenAI.
-
-*Commercial*
-
-* OpenAI - a commercial model provider that offers a wide range of models for various
-  tasks, including text generation, image generation, and more. OpenAI is known for its
-  high-quality models and ease of use.
-
-* OpenRouter - a commercial model provider that offers a wide range of models for various
-  tasks, including text generation, image generation, and more. OpenRouter is known for
-  its high-quality models and ease of use.
-
-* Infomaniak - a Swiss commercial model provider that offers a wide range of models for various
-  tasks, including text generation, image generation, and more. Infomaniak is known for
-  its high-quality models and ease of use with Swiss Hosting.
-
-* Any provider offering a OpenAI-compatible set of APIs, specifically /completions,
-  /chat/completions and /embeddings.
+.. versionchanged:: 0.18.1
+    added /audio/transcriptions, /audio/speech, /images/generations, /images/edit
 
 Pipelines and Guardrails
 ------------------------
@@ -87,6 +60,14 @@ after inference.
 A pipeline in omega-ml is simply a callable object attached to a model, that takes inputs and
 returns an output. For example, the pipeline implement guardrails (content or security checks)
 by checking the input and output to the model, and modifying it if necessary.
+
+A guardrail in omega-ml represents a specific policy, implemented in code, that controls
+the processing of model inference inputs, actions and outputs. While guardrails can use LLMs
+as judges, their main advantage is that they are external to the model's processing loop and
+cannot be accessed, changed or ignored by the LLM itself.
+
+.. versionchanged:: 0.18.1
+    guardrails are now first-class citizens, separate from pipelines
 
 Documents storage
 -----------------
@@ -127,6 +108,25 @@ In omega-ml, tools are defined as a callable object that can be attached to a mo
 be called by the model during inference. Tool calls are processed as part of the pipeline in
 order to modify the input to the tool, replace the tool call, or modify its output.
 
+Assistants and Agents
+---------------------
+
+Assistants in omegaml are light-weight, user-specified agents that can act on a user's behalf,
+by accessing user-specific documents, calling tools and providing answers. Technically assistants
+are thin wrappers to conversation models and allow administrators to offer customizations of
+the same model to different use case scenarios, such as specialised prompts, document libraries
+or pipelines.
+
+Agents provide an event-based harness that can use, and exchange messages with models, assistants
+and other other agents. Agents manage state and keep a conversation history across multiple
+interactions, and thus are well suited to implement long-running tasks that are not bound to
+a user's presence. Agents can request human assistance to ensure "human-in-the-loop" requirements.
+
+.. versionchanged:: 0.18.1
+    added assistans and agents as first-class citizens that can be specified in code, enabling
+    easier deployment and future extensibility.
+
+
 Generative AI runtime and REST services
 ---------------------------------------
 
@@ -164,11 +164,20 @@ omega-ml provides for ML models, namely by saving the model to the omega-ml mode
 the omega-ml runtime for training and inference. omega-ml transparently handles the storage,
 distribution and runtime loading using a registered OCI repository.
 
-Monitoring
-----------
+Tracking and Monitoring
+-----------------------
 
 omega-ml provides a built-in model tracking and monitoring system. This works the same
 way for all models, including generative AI models. The tracking system automatically logs
 all interactions with a model, including the input, output, and any metadata associated with the
 interaction. All interactions are stored to the model repository for later query and analysis.
+
+All metrics provided by the LLM provider, such as token usage metrics, in addition to time-to-first-token metrics
+(TTFT) are logged automatically when a model is tracked by an experiment.
+
+.. versionchanged:: 0.18.1
+    automatically track time to first token (TTFT), log consistently across all forms of invocation
+
+
+
 

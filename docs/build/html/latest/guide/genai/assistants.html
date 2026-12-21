@@ -1,0 +1,400 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistants &mdash; omega-ml 0.18.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ca4e891" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=1e56ff10"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Event Agents" href="agents.html" />
+    <link rel="prev" title="Tutorial for Generative AI" href="tutorial.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            omega-ml
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../quickstart/index.html">Introduction</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">User Guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../intro/index.html">Getting started</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Generative AI</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="concepts.html">Concepts in omega-ml for Generative AI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tutorial.html">Tutorial for Generative AI</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Assistants</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#key-components">Key Components</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#how-it-works">How It Works</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#backend-architecture">Backend Architecture</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pipeline-guardrails">Pipeline / Guardrails</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#typical-usage-pattern">Typical Usage Pattern</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="agents.html">Event Agents</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../classicml/index.html">Classic ML</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../pipelines/index.html">Task Automation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../clusters/index.html">Deployment and Operations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cli/index.html">Command-line interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced/index.html">Advanced features</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../admin/index.html">Deploying omega-ml</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../devguide/index.html">Extending omega-ml</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/index.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../support.html">Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../changes/index.html">Changes</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">omega-ml</a>
+      </nav>
+
+      <div class="wy-nav-content">
+
+<div class="version-warning-banner">
+    
+    You're reading the documentation for a development version.
+    For the latest released version, please have a look at <a href="../../../release/0.18.1/index.html">release/0.18.1</a>.
+    
+</div>
+
+
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">User Guide</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Generative AI</a></li>
+      <li class="breadcrumb-item active">Assistants</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/guide/genai/assistants.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="assistants">
+<h1>Assistants<a class="headerlink" href="#assistants" title="Link to this heading">¶</a></h1>
+<nav class="contents local" id="contents">
+<ul class="simple">
+<li><p><a class="reference internal" href="#key-components" id="id3">Key Components</a></p></li>
+<li><p><a class="reference internal" href="#how-it-works" id="id4">How It Works</a></p></li>
+<li><p><a class="reference internal" href="#backend-architecture" id="id5">Backend Architecture</a></p></li>
+<li><p><a class="reference internal" href="#pipeline-guardrails" id="id6">Pipeline / Guardrails</a></p></li>
+<li><p><a class="reference internal" href="#typical-usage-pattern" id="id7">Typical Usage Pattern</a></p></li>
+</ul>
+</nav>
+<p id="omegaml-assistants">In OmegaMl, an <strong>Assistant</strong> is a high-level wrapper around a generative AI model that provides a
+simplified, conversational interface. It manages conversation state, handles system prompts,
+integrates with tools, and supports Retrieval-Augmented Generation (RAG) out of the box.</p>
+<section id="key-components">
+<h2><a class="toc-backref" href="#id3" role="doc-backlink">Key Components</a><a class="headerlink" href="#key-components" title="Link to this heading">¶</a></h2>
+<p>An <code class="docutils literal notranslate"><span class="pre">Assistant</span></code> is initialized with the following configurable parameters:</p>
+<table class="docutils align-default" id="id1">
+<caption><span class="caption-text">Assistant Configuration Parameters</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 80.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">model</span></code></p></td>
+<td><p>A registered LLM (e.g., OpenAI, OpenRouter, vLLM)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prompt</span></code></p></td>
+<td><p>A system prompt (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;You</span> <span class="pre">are</span> <span class="pre">a</span> <span class="pre">helpful</span> <span class="pre">assistant.&quot;</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">documents</span></code></p></td>
+<td><p>A document store for RAG (e.g., pgvector)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tools</span></code></p></td>
+<td><p>Callable functions the model can invoke</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pipeline</span></code></p></td>
+<td><p>Custom preprocessing/postprocessing logic</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">guardrails</span></code></p></td>
+<td><p>Content/security checks on input and output</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">strategy</span></code></p></td>
+<td><p>Additional processing strategy</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="how-it-works">
+<h2><a class="toc-backref" href="#id4" role="doc-backlink">How It Works</a><a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h2>
+<section id="loading-the-assistant">
+<h3>1. Loading the Assistant<a class="headerlink" href="#loading-the-assistant" title="Link to this heading">¶</a></h3>
+<p>The <code class="docutils literal notranslate"><span class="pre">Assistant.load()</span></code> method retrieves the underlying <code class="docutils literal notranslate"><span class="pre">ConversationModel</span></code> from the model store:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span> <span class="ow">or</span> <span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span>
+        <span class="n">data_store</span><span class="o">=</span><span class="n">om</span><span class="o">.</span><span class="n">datasets</span><span class="p">,</span>
+        <span class="n">tracking</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'tracking'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+        <span class="o">**</span><span class="n">subdict_except</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">specs</span><span class="p">,</span> <span class="p">[</span><span class="s1">'model'</span><span class="p">,</span> <span class="s1">'tracking'</span><span class="p">]),</span>
+    <span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">conversation_id</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'conversation_id'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="conversation-state-management">
+<h3>2. Conversation State Management<a class="headerlink" href="#conversation-state-management" title="Link to this heading">¶</a></h3>
+<p>Each assistant instance tracks a <code class="docutils literal notranslate"><span class="pre">conversation_id</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">conversation_id</span> <span class="o">=</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">conversation_id</span>
+</pre></div>
+</div>
+<p>This ensures conversation history is isolated per session.</p>
+</section>
+<section id="generating-completions">
+<h3>3. Generating Completions<a class="headerlink" href="#generating-completions" title="Link to this heading">¶</a></h3>
+<p>The core interaction method is <code class="docutils literal notranslate"><span class="pre">complete()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">complete</span><span class="p">(</span>
+    <span class="bp">self</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">messages</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">stream</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">use_tools</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">agentic</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
+<span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">load</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">conversation_id</span> <span class="o">=</span> <span class="n">conversation_id</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">conversation_id</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+    <span class="n">resp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">complete</span><span class="p">(</span>
+        <span class="n">prompt</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="n">messages</span><span class="p">,</span>
+        <span class="n">conversation_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">conversation_id</span><span class="p">,</span>
+        <span class="n">stream</span><span class="o">=</span><span class="n">stream</span><span class="p">,</span>
+        <span class="n">use_tools</span><span class="o">=</span><span class="n">use_tools</span><span class="p">,</span>
+        <span class="n">agentic</span><span class="o">=</span><span class="n">agentic</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">resp</span>
+</pre></div>
+</div>
+<p>The completion process works as follows:</p>
+<ul class="simple">
+<li><p><strong>Prompt preprocessing</strong>: The <code class="docutils literal notranslate"><span class="pre">template</span></code> (system prompt) is applied.</p></li>
+<li><p><strong>RAG</strong>: If <code class="docutils literal notranslate"><span class="pre">documents</span></code> are configured, the prompt is used to query the document store,
+and relevant documents are injected into the context.</p></li>
+<li><p><strong>Tool calling</strong>: If <code class="docutils literal notranslate"><span class="pre">use_tools=True</span></code> and tools are registered, the model can invoke them.</p></li>
+<li><p><strong>Agentic mode</strong>: If <code class="docutils literal notranslate"><span class="pre">agentic=True</span></code>, the model can iteratively call tools and re-respond.</p></li>
+<li><p><strong>Conversation history</strong>: Responses are automatically stored and retrieved for subsequent turns.</p></li>
+</ul>
+</section>
+<section id="retrieving-conversation-history">
+<h3>4. Retrieving Conversation History<a class="headerlink" href="#retrieving-conversation-history" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">conversation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">conversation_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="nb">filter</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">load</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">conversation_id</span> <span class="o">=</span> <span class="n">conversation_id</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">conversation_id</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">conversation</span><span class="p">(</span><span class="n">conversation_id</span><span class="o">=</span><span class="n">conversation_id</span><span class="p">,</span> <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span> <span class="o">**</span><span class="nb">filter</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This fetches the full message history for a given conversation.</p>
+</section>
+<section id="tracking-stats">
+<h3>5. Tracking / Stats<a class="headerlink" href="#tracking-stats" title="Link to this heading">¶</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@property</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">stats</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_model</span><span class="o">.</span><span class="n">tracking</span><span class="o">.</span><span class="n">stats</span>
+</pre></div>
+</div>
+<p>All interactions are automatically logged to OmegaMl’s tracking system for monitoring and auditing.</p>
+</section>
+</section>
+<section id="backend-architecture">
+<h2><a class="toc-backref" href="#id5" role="doc-backlink">Backend Architecture</a><a class="headerlink" href="#backend-architecture" title="Link to this heading">¶</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">AssistantBackend</span></code> bridges the <code class="docutils literal notranslate"><span class="pre">Assistant</span></code> class and OmegaMl’s model store:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">AssistantBackend</span><span class="p">(</span><span class="n">ConversationModelBackendMixin</span><span class="p">,</span> <span class="n">SpecsBackend</span><span class="p">):</span>
+    <span class="n">KIND</span> <span class="o">=</span> <span class="s1">'genai.assistant'</span>
+    <span class="n">SPECS_CLASS</span> <span class="o">=</span> <span class="n">Assistant</span>
+</pre></div>
+</div>
+<p>It inherits from:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ConversationModelBackendMixin</span></code> – handles input resolution, result preparation, and the core
+<code class="docutils literal notranslate"><span class="pre">complete()</span></code> method that delegates to the <code class="docutils literal notranslate"><span class="pre">ConversationModel</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SpecsBackend</span></code> – provides metadata and spec management (the <code class="docutils literal notranslate"><span class="pre">__init__</span></code> arguments such as
+<code class="docutils literal notranslate"><span class="pre">model</span></code>, <code class="docutils literal notranslate"><span class="pre">template</span></code>, <code class="docutils literal notranslate"><span class="pre">documents</span></code>, etc.).</p></li>
+</ul>
+</section>
+<section id="pipeline-guardrails">
+<h2><a class="toc-backref" href="#id6" role="doc-backlink">Pipeline / Guardrails</a><a class="headerlink" href="#pipeline-guardrails" title="Link to this heading">¶</a></h2>
+<p>If a custom <code class="docutils literal notranslate"><span class="pre">pipeline</span></code> is provided, it intercepts the following stages of the completion process:</p>
+<table class="docutils align-default" id="id2">
+<caption><span class="caption-text">Pipeline Steps</span><a class="headerlink" href="#id2" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 80.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">template</span></code></p></td>
+<td><p>Generate the system prompt template</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prepare</span></code></p></td>
+<td><p>Assemble messages (template + prompt + RAG context) before sending to the model</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">process</span></code></p></td>
+<td><p>Post-process the model’s raw output</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">toolcall</span></code></p></td>
+<td><p>Process tool call requests from the model</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">toolresult</span></code></p></td>
+<td><p>Process tool execution results before sending back to the model</p></td>
+</tr>
+</tbody>
+</table>
+<p>This makes the Assistant highly extensible: you can implement guardrails, logging, custom
+formatting, or leverage third-party code and frameworks.</p>
+</section>
+<section id="typical-usage-pattern">
+<h2><a class="toc-backref" href="#id7" role="doc-backlink">Typical Usage Pattern</a><a class="headerlink" href="#typical-usage-pattern" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">omegaml</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">om</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">omegaml.backends.genai.assistant</span><span class="w"> </span><span class="kn">import</span> <span class="n">Assistant</span>
+
+<span class="c1"># 1. Register an LLM model</span>
+<span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="s1">'openai+https://YOUR_APIKEY@openrouter.ai/api/v1;model=qwen3.6'</span><span class="p">,</span> <span class="s1">'myllm'</span><span class="p">)</span>
+
+<span class="c1"># 2. Register a tool</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">calculate_sum</span><span class="p">(</span><span class="n">numbers</span><span class="p">:</span><span class="nb">str</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">numbers</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">','</span><span class="p">)))</span>
+
+<span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">calculate_sum</span><span class="p">,</span> <span class="s1">'tools/sum_tool'</span><span class="p">)</span>
+
+<span class="c1"># 3. Create the assistant</span>
+<span class="n">assistant</span> <span class="o">=</span> <span class="n">Assistant</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s1">'myllm'</span><span class="p">,</span>
+                      <span class="n">prompt</span><span class="o">=</span><span class="s1">'You are a helpful math assistant.'</span><span class="p">,</span>
+                      <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="s1">'tools/sum_tool'</span><span class="p">])</span>
+<span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">assistant</span><span class="p">,</span> <span class="s1">'assistants/calculator'</span><span class="p">)</span>
+
+<span class="c1"># 4. Interact</span>
+<span class="n">assistant</span> <span class="o">=</span> <span class="n">om</span><span class="o">.</span><span class="n">models</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'assistants/calculator'</span><span class="p">)</span>
+<span class="n">response</span> <span class="o">=</span> <span class="n">assistant</span><span class="o">.</span><span class="n">complete</span><span class="p">(</span><span class="s1">'What is the sum of 7, 9, 24?'</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="p">[</span><span class="s1">'content'</span><span class="p">])</span>
+<span class="o">&gt;</span> <span class="n">The</span> <span class="nb">sum</span> <span class="n">of</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="ow">and</span> <span class="mi">24</span> <span class="ow">is</span> <span class="mf">40.</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="tutorial.html" class="btn btn-neutral float-left" title="Tutorial for Generative AI" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="agents.html" class="btn btn-neutral float-right" title="Event Agents" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025 (c) omegaml.io by one2seven GmbH.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+
+      </div>
+    </section>
+  </div>
+  <!-- version plugin for rtd template without sidebar -->
+<div class="rst-versions" data-toggle="rst-versions" role="note" aria-label="versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    <span class="fa fa-book"> Other Versions</span>
+    v: latest
+    <span class="fa fa-caret-down"></span>
+  </span>
+  <div class="rst-other-versions">
+    <dl>
+      <dt>Tags</dt>
+      <dd><a href="../../../0.11.3/index.html" class="version-ref-0.11.3">0.11.3</a></dd>
+      <dd><a href="../../../0.11.4/index.html" class="version-ref-0.11.4">0.11.4</a></dd>
+      <dd><a href="../../../0.12.0/index.html" class="version-ref-0.12.0">0.12.0</a></dd>
+      <dd><a href="../../../0.13.0/index.html" class="version-ref-0.13.0">0.13.0</a></dd>
+      <dd><a href="../../../0.13.2/index.html" class="version-ref-0.13.2">0.13.2</a></dd>
+      <dd><a href="../../../0.13.4/index.html" class="version-ref-0.13.4">0.13.4</a></dd>
+      <dd><a href="../../../0.13.5/index.html" class="version-ref-0.13.5">0.13.5</a></dd>
+      <dd><a href="../../../0.13.6/index.html" class="version-ref-0.13.6">0.13.6</a></dd>
+      <dd><a href="../../../0.13.7/index.html" class="version-ref-0.13.7">0.13.7</a></dd>
+      <dd><a href="../../../0.14.0/index.html" class="version-ref-0.14.0">0.14.0</a></dd>
+      <dd><a href="../../../0.15.1/index.html" class="version-ref-0.15.1">0.15.1</a></dd>
+      <dd><a href="../../../0.15.2/index.html" class="version-ref-0.15.2">0.15.2</a></dd>
+      <dd><a href="assistants.html" class="version-ref-latest">latest</a></dd>
+      <dd><a href="../../../release/0.15.3/index.html" class="version-ref-release/0.15.3">0.15.3</a></dd>
+      <dd><a href="../../../release/0.15.5/index.html" class="version-ref-release/0.15.5">0.15.5</a></dd>
+      <dd><a href="../../../release/0.16.0/index.html" class="version-ref-release/0.16.0">0.16.0</a></dd>
+      <dd><a href="../../../release/0.16.1/index.html" class="version-ref-release/0.16.1">0.16.1</a></dd>
+      <dd><a href="../../../release/0.16.2/index.html" class="version-ref-release/0.16.2">0.16.2</a></dd>
+      <dd><a href="../../../release/0.16.3/index.html" class="version-ref-release/0.16.3">0.16.3</a></dd>
+      <dd><a href="../../../release/0.16.4/index.html" class="version-ref-release/0.16.4">0.16.4</a></dd>
+      <dd><a href="../../../release/0.17.0/index.html" class="version-ref-release/0.17.0">0.17.0</a></dd>
+      <dd><a href="../../../release/0.18.0/index.html" class="version-ref-release/0.18.0">0.18.0</a></dd>
+      <dd><a href="../../../release/0.18.1/index.html" class="version-ref-release/0.18.1">0.18.1</a></dd>
+      <dd><a href="../../../release/0.4/index.html" class="version-ref-release/0.4">0.4</a></dd>
+      <dd><a href="../../../release/0.5/index.html" class="version-ref-release/0.5">0.5</a></dd>
+      <dd><a href="../../../release/0.9/index.html" class="version-ref-release/0.9">0.9</a></dd>
+      <dd><a href="../../../stable/index.html" class="version-ref-stable">stable</a></dd>
+    </dl>
+    <dl>
+      <dt>Branches</dt>
+      <dd><a href="../../../master/index.html">master</a></dd>
+    </dl>
+  </div>
+</div><script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

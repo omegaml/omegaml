@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Model deployment using OCI repositories &mdash; omega-ml 0.18.2-dev1 documentation</title>
+  <title>Model deployment using OCI repositories &mdash; omega-ml 0.18.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ca4e891" />
@@ -14,7 +14,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=7a80b789"></script>
+      <script src="../../_static/documentation_options.js?v=1e56ff10"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -100,6 +100,19 @@ very large artifacts of multiple GB in size, like generative AI models, is not a
 <p>The <cite>OCIRegistryBackend</cite> plugin allows us to use an OCI registry instead of gridfile. This provides
 an efficient and transparent way deploy generative AI models of any size, whether they are custom made
 or provided as a pre-trained model by some third party.</p>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">¶</a></h2>
+<p>omega-ml’s OCI repository plugin uses the <a class="reference external" href="https://oras.land/docs/installation">oras</a> tool to interact with the repository. The <cite>oras</cite> tool must
+sbe installed to enable omegaml’s use of OCI repositories.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>$<span class="w"> </span>oras<span class="w"> </span>version
+Version:<span class="w">        </span><span class="m">1</span>.3.0
+Go<span class="w"> </span>version:<span class="w">     </span>go1.25.0
+OS/Arch:<span class="w">        </span>linux/amd64
+Git<span class="w"> </span>commit:<span class="w">     </span>40530fe4c68e5825b868cd874bd46fc0cdd0f432
+Git<span class="w"> </span>tree<span class="w"> </span>state:<span class="w"> </span>clean
+</pre></div>
+</div>
+</section>
 <section id="preparing-an-oci-repository">
 <h2>Preparing an OCI repository<a class="headerlink" href="#preparing-an-oci-repository" title="Link to this heading">¶</a></h2>
 <p>To use an OCI registry we first add it the <cite>om.models</cite> store:</p>
