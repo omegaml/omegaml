@@ -98,6 +98,6 @@ class CombinedOmegaStoreMixin:
     def store_by_name(self, name):
         for store in self._stores:
             if name.startswith(store.prefix):
-                return store, name.replace(store.prefix, '')
+                return store, name.replace(store.prefix, '', 1)
         prefixes = [s.prefix for s in self._stores]
         raise ValueError(f'there is no store for {name}, try prefixing with any of {prefixes}')
