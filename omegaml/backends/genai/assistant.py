@@ -8,10 +8,19 @@ from omegaml.client.util import subdict_except
 
 class Assistant(SpecsMixin):
     def __init__(
-        self, model=None, template=None, documents=None, tools=None, pipeline=None, guardrails=None, strategy=None
+        self,
+        model=None,
+        prompt=None,
+        template=None,
+        documents=None,
+        tools=None,
+        pipeline=None,
+        guardrails=None,
+        strategy=None,
     ):
         super().__init__(
             model=model,
+            prompt=prompt,
             template=template,
             documents=documents,
             tools=tools,

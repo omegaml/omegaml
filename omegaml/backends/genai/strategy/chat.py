@@ -40,16 +40,20 @@ class ChatMixin(ConversationModelMixinBase):
     def _do_chat(
         self, prompt, messages=None, conversation_id=None, data=None, use_tools=False, raw=False, stream=False, **kwargs
     ):
-        assert self.data_store, "chat requires a data_store, specify data_store=om.datasets"
         assert self.tracking, "chat requires a tracking instance, use with om.runtime.experiment(): ... "
         conversation_id = conversation_id or uuid4().hex
-        # if the client sends in messages, don't recall past conversations (they are already in messages)
-        messages = messages or self.conversation(conversation_id, raw=True)
-        system_message_missing = not any(m.get('role') in ('system', 'developer') for m in messages)
+        # use messages sent in by client (including an empty list)
+        messages = messages if messages is not None else []
+        system_message_missing = lambda messages: (
+            not any(m.get('role') == self.strategy['system_role'] and m.get('content') == self.prompt for m in messages)
+        )
         empty = lambda d: d.empty if isinstance(d, pd.DataFrame) else not d
-        if empty(messages) or system_message_missing:
-            # no message history, insert the system message to start off the conversation)
-            messages = [self._system_message(self.prompt, conversation_id=conversation_id)] + (messages or [])
+        if empty(messages):
+            # no messages history, recall past conversations
+            messages.extend(self.conversation(conversation_id, raw=True) or [])
+            if system_message_missing(messages):
+                # insert system message
+                messages.insert(0, self._system_message(self.prompt, conversation_id=conversation_id))
             self._log_events('conversation', conversation_id, messages)
         responses = self._do_complete(
             prompt,
