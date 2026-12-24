@@ -6,7 +6,7 @@ from pandas.testing import assert_frame_equal
 
 from omegaml import Omega
 from omegaml.store import qops
-from omegaml.store.query import Filter
+from omegaml.store.query import Filter, MongoQ
 from omegaml.store.queryops import GeoJSON
 
 # see https://gist.github.com/miraculixx/f01304186fc47d041da5a712774ac487
@@ -106,3 +106,21 @@ class FilterQueryTests(TestCase):
         result = om.datasets.get('foox', y__isnull=True)
         test = df[df.isnull().any(axis=1)]
         assert_frame_equal(result, test)
+
+
+class TypeQueryTests(TestCase):
+    """The is<type> operators build a $type condition, no database needed."""
+
+    def test_type_operators(self):
+        expected = {
+            'isstring': 'string',
+            'isarray': 'array',
+            'isdouble': 'double',
+            'isobject': 'object',
+            'isdate': 'date',
+            'isbool': 'bool',
+        }
+        for op, mongo_type in expected.items():
+            with self.subTest(op=op):
+                q = MongoQ(**{f'x__{op}': True})
+                self.assertEqual(q.build_conditions(), {'x': {'$type': mongo_type}})

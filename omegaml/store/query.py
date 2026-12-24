@@ -169,9 +169,9 @@ class MongoQ:
             elif op == 'between':
                 addq("$and", [{k: qops.GTE(v[0])}, {k: qops.LTE(v[1])}])
             elif op == 'isstring':
-                addq(k, qops.EQ(qops.TYPE('string')))
+                addq(k, qops.TYPE('string'))
             elif op == 'isarray':
-                addq(k, qops.EQ(qops.TYPE('array')))
+                addq(k, qops.TYPE('array'))
             elif op == 'isdouble':
                 addq(k, qops.TYPE('double'))
             elif op == 'isobject' or op == 'isobject':
